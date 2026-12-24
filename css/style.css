@@ -1,0 +1,504 @@
+/* ==========================================================
+   style.css｜續衣所 ReWear Lab 樣式表
+   1. 設計變數   2. 基本設定   3. 共用元件   4. 頁首頁尾
+   5. 各頁面     6. 插圖與動畫  7. 響應式
+   ========================================================== */
+
+
+/* ---------- 1. 設計變數：顏色、字體、尺寸統一在這裡調整 ---------- */
+:root {
+  color-scheme: light dark;
+
+  /* 背景漸層（左上淡藍、右下淡橘） */
+  --bg1: light-dark(#eaf3fd, #14202c);
+  --bg2: light-dark(#fdeee2, #2a2020);
+
+  /* 毛玻璃底色：白色、不透明度 55% */
+  --glass: light-dark(rgb(255 255 255 / .55), rgb(29 40 51 / .55));
+
+  /* 文字與線條 */
+  --ink: light-dark(#2b2f33, #e8edf2);     /* 主要文字 */
+  --muted: light-dark(#6b7178, #a3adb7);   /* 次要文字 */
+  --line: light-dark(#5c6166, #8b959f);    /* 外框線 */
+
+  /* 功能色 */
+  --soft: light-dark(#d9dde1, #3a4652);    /* hover 底色 */
+  --pic: light-dark(rgb(231 233 236 / .8), rgb(44 54 64 / .8));  /* 商品圖底色 */
+  --btn: light-dark(#fdf0c2, #5a4c1f);     /* 主要按鈕：淡黃 */
+  --tab: light-dark(#fbe2cc, #5a3f2a);     /* 選取中的選單、分頁：淡橘 */
+  --ok: light-dark(#ddf3d2, #2c4a26);      /* 成功訊息、編輯按鈕：淡綠 */
+  --off: light-dark(#d5d8dc, #3b434b);     /* 停用、未完成：灰 */
+  --dot: #e5484d;                          /* 購物車紅點 */
+  --star: #f2b01e;                         /* 評分星星 */
+
+  /* 字體：justfont 開源粉圓（Huninn），沒有時依序使用系統圓體、黑體 */
+  --font: "Huninn", "jf-openhuninn", "Yuanti TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+
+  /* 圖示濾鏡：淺色模式不變，深色模式反白（見下方） */
+  --icon-filter: none;
+
+  /* 會員中心方框高度：「我的資料」固定這個高度，其他分頁以它為最小高度（已包含保存成功訊息的空間） */
+  --account-h: 37rem;
+}
+
+/* 使用者或檢視器指定的深淺色模式 */
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; --icon-filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --icon-filter: invert(1); }
+}
+
+
+/* ---------- 2. 基本設定：重設瀏覽器預設樣式 ---------- */
+* { box-sizing: border-box; min-width: 0; }
+
+/* 頁面：頁首、內容、頁尾上下排列，內容不足時頁尾仍貼齊底部 */
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  color: var(--ink);
+  font: 16px/1.6 var(--font);
+  background: linear-gradient(150deg, var(--bg1) 45%, var(--bg2)) fixed;
+}
+
+a { color: inherit; }
+h1, h2, h3, p, figure, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
+
+/* hidden 屬性一定隱藏（避免被 display 規則蓋過） */
+[hidden] { display: none !important; }
+
+/* 鍵盤操作時的聚焦外框 */
+:focus-visible { outline: 3px solid #4d8fd6; outline-offset: 2px; }
+
+/* 使用者開啟「減少動態效果」時，關閉所有動畫與過渡 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+
+/* ---------- 3. 共用元件 ---------- */
+
+/* 3-1 主要內容區：最大寬度 1100px，置中 */
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+
+/* 3-2 毛玻璃：所有白底黑框的區塊與輸入框共用 */
+.glass,
+input, select, textarea {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* 3-3 版面小工具 */
+.box { padding: clamp(1.25rem, 4vw, 2.5rem); }        /* 方框內距 */
+.narrow { max-width: 780px; margin-inline: auto; }   /* 較窄的置中方框（登入、註冊、我要賣、結帳完成） */
+.title { text-align: center; font-size: 1.4rem; font-weight: 400; margin-bottom: 1.5rem; }  /* 頁面標題 */
+.h { scroll-margin-top: 7rem; font-size: 1.15rem; font-weight: 400; margin: 2rem 0 .75rem; }  /* 區塊標題；被連結時留出頁首高度 */
+.note, .small { font-size: .85rem; color: var(--muted); margin-top: .75rem; }  /* 小字說明 */
+.center { text-align: center; }
+
+/* 3-4 訊息與空狀態 */
+.msg { margin-top: 1rem; padding: .6rem 1rem; background: var(--ok); border: 1px solid var(--line); }  /* 成功訊息 */
+.msg:empty { display: none; }
+.empty { text-align: center; color: var(--muted); padding: 1.5rem 0; }  /* 沒有內容時的插圖＋文字 */
+.empty .illust { width: 110px; margin: 0 auto .5rem; }
+.empty .btn { margin-top: 1rem; }
+
+/* 3-5 提示框：表單驗證、未登入提醒；黑框白色半透明毛玻璃，箭頭指向目標元素 */
+.tip {
+  position: absolute; z-index: 30;
+  display: flex; align-items: center; gap: .4rem;
+  padding: .5rem .9rem .5rem .6rem;
+  border: 1px solid #000; background: var(--glass);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font: .95rem/1.4 var(--font); color: var(--ink);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .1);
+  animation: tip-in .15s ease-out;
+}
+.tip::before {
+  content: ""; position: absolute; top: -6px; left: 18px;
+  width: 10px; height: 10px; rotate: 45deg;
+  border: solid #000; border-width: 1px 0 0 1px; background: inherit;
+}
+@keyframes tip-in { from { opacity: 0; translate: 0 -4px; } }
+
+/* 3-6 圖示（images/icon/ 的 SVG）：深色模式反白；加進購物車、收藏按鈕的底色永遠是淺色，所以不反白 */
+.icon { display: block; flex: none; user-select: none; filter: var(--icon-filter); }
+.add-cart, .heart { --icon-filter: none; }
+
+/* 3-7 按鈕：淡黃圓角；hover 浮出陰影，按下微縮 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 44px; padding: .5rem 2.5rem;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--btn); text-decoration: none; cursor: pointer;
+  transition: transform .15s, background .2s, box-shadow .2s;
+}
+.btn:hover { box-shadow: 0 3px 10px rgb(0 0 0 / .12); }
+.btn:active { transform: scale(.95); }
+.btn:disabled { background: var(--off); color: var(--muted); box-shadow: none; transform: none; cursor: not-allowed; }
+.btn.wide { width: 100%; margin-top: .75rem; }                                   /* 全寬按鈕 */
+.btn.square { border-radius: 0; padding-inline: 1.5rem; background: var(--ok); } /* 直角綠色按鈕（編輯、保存） */
+.btn.square:disabled { background: var(--off); }
+
+/* 表單還有必填欄位沒填時，送出按鈕顯示灰色，但仍可點擊，點了會出現提示 */
+form:invalid button:not([type=button]):not(:disabled) { background: var(--off); color: var(--muted); }
+
+/* 3-8 表單欄位 */
+.field { margin-bottom: 1.1rem; }
+label { display: block; font-size: .9rem; margin-bottom: .25rem; }
+input, select, textarea { width: 100%; min-height: 44px; padding: .5rem .75rem; font-size: 16px; }
+.has-icon { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; align-items: center; }  /* 輸入框左邊有圖示 */
+input[readonly] { border-width: 0 0 1px; padding-inline: 0; background: transparent; backdrop-filter: none; }  /* 唯讀：只留底線 */
+
+/* 停用的欄位：購物車是空的時，整組 fieldset 一起停用 */
+fieldset { margin: 0; padding: 0; border: 0; }
+input:disabled, select:disabled, textarea:disabled { background: var(--off); color: var(--muted); cursor: not-allowed; }
+fieldset:disabled label { color: var(--muted); }
+
+/* 3-9 商品列表：電腦版一排 4 張（照 Canva），平板 3 張，手機 2 張 */
+.grid { display: grid; grid-template-columns: repeat(var(--cols-n, 4), minmax(0, 1fr)); gap: 1.25rem; }
+
+/* 3-10 商品卡片 */
+.item { display: block; padding: .5rem; text-decoration: none; }
+.item p, .item b { font-size: .9rem; font-weight: 400; }
+.item p { margin-top: .4rem; }
+.pic { display: grid; place-items: center; aspect-ratio: 1; background: var(--pic); overflow: hidden; }  /* 商品圖：正方形 */
+.pic img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 卡片 hover：往上浮起並出現陰影，按下時微縮；商品卡片、首頁橫幅、分類入口共用 */
+.item, .carousel, .cats a { transition: transform .2s, box-shadow .2s; }
+.item:hover, .carousel:hover, .cats a:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgb(0 0 0 / .08); }
+.item:active, .carousel:has(.slide:active), .cats a:active { transform: scale(.97); }
+
+/* 衣服示意圖（沒有商品照片時） */
+.garment { width: 72%; height: auto; }
+.garment path { stroke: rgb(0 0 0 / .25); stroke-width: 1.5; stroke-linejoin: round; }
+.garment .seam { fill: none; }
+
+/* 3-11 購物車、訂單的商品列：點商品進入商品頁，右側是移除按鈕 */
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 1rem .5rem .5rem; margin-bottom: .75rem; transition: box-shadow .2s; }
+.row:has(.row-link:hover) { box-shadow: 0 4px 14px rgb(0 0 0 / .08); }
+.row-link { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 1rem; align-items: center; text-decoration: none; }
+.row-link:active { transform: scale(.98); }
+.remove { min-height: 36px; padding: .2rem .9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); font-size: .85rem; cursor: pointer; transition: transform .15s, background .2s; }
+.remove:hover { background: var(--soft); }
+.remove:active { transform: scale(.94); }
+
+/* 3-12 金額小計列 */
+.sum { display: flex; justify-content: space-between; padding: .3rem 0; }
+
+
+/* ---------- 4. 頁首頁尾 ---------- */
+
+/* 4-1 頁首：固定在上方 */
+.top { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); }
+/* 毛玻璃放在 ::before，頁首本身不加濾鏡，手機選單才能模糊後方頁面 */
+.top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.bar { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+
+/* Logo：平常縮小，滑鼠移上去放大回原本大小（用 scale 不影響版面，不會推動旁邊元素） */
+.logo { grid-column: 2; display: flex; align-items: center; gap: .5rem; scale: .82; transition: scale .25s ease; }
+.logo:hover, .logo:focus-visible { scale: 1; }
+.logo img { display: block; height: auto; }
+
+/* 右上角：購物車、會員圖示 */
+.icons { justify-self: end; display: flex; gap: .25rem; }
+.icons a { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background .2s; }
+.icons a:hover { background: var(--soft); }
+.badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--dot); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }  /* 購物車紅點 */
+
+/* 主選單 */
+.nav { display: flex; justify-content: center; gap: clamp(1rem, 5vw, 4rem); padding: .25rem 1rem .4rem; overflow-x: auto; }
+.nav a { padding: .35rem .9rem; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: background .2s; }
+.nav a:hover, .nav a[aria-current] { background: var(--tab); }
+
+/* 選單按鈕：只在手機版顯示（見第 7 節） */
+.menu-btn { display: none; }
+
+/* 4-2 頁尾：左邊社群圖示，右邊條款連結與示範說明 */
+.foot { border-top: 1px solid var(--line); background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.foot > div { max-width: 1240px; margin: 0 auto; padding: 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; font-size: .9rem; }
+.foot nav { display: flex; align-items: center; gap: 1.5rem; }
+.foot a { text-decoration: none; }
+
+/* 頁尾連結：社群圖示與條款連結共用同一種 hover／按下效果 */
+.foot nav a { display: grid; place-items: center; min-height: 44px; border-radius: 999px; transition: background .2s, transform .15s; }
+.foot nav a:hover { background: var(--soft); }
+.foot nav a:active { transform: scale(.9); }
+
+/* 社群圖示：深色模式反白 */
+.foot .social { gap: .5rem; }
+.social a { width: 44px; }
+.social img { filter: var(--icon-filter); }
+
+/* 條款連結與示範說明：靠右對齊 */
+.foot-side { display: grid; justify-items: end; gap: .25rem; }
+.foot-side nav { gap: .25rem; margin-right: -.9rem; }  /* 抵銷連結內距，讓文字和下方說明對齊右邊 */
+.foot-side nav a { padding-inline: .9rem; }
+.foot-side .note { margin: 0; font-size: .8rem; }
+
+
+/* ---------- 5. 各頁面 ---------- */
+
+/* 5-1 首頁：輪播廣告（原生橫向捲動＋自動對齊） */
+.carousel { position: relative; }
+.slides { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.slides::-webkit-scrollbar { display: none; }
+.slide {
+  scroll-snap-align: start;
+  display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; min-height: 300px;
+  color: #fff; text-decoration: none;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--bg) 75%, #fff), var(--bg) 55%, #ece8e3 55%);  /* --bg 由每張廣告的資料指定 */
+}
+.slide h2 { padding: 2rem clamp(1.5rem, 6vw, 4.5rem); font-weight: 400; font-size: clamp(1.8rem, 4.5vw, 2.8rem); line-height: 1.5; letter-spacing: .15em; }
+.slide .garment { width: min(70%, 260px); justify-self: center; }
+
+/* 左右箭頭 */
+.arrow {
+  position: absolute; top: 50%; translate: 0 -50%;
+  width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--glass); backdrop-filter: blur(6px); font-size: 1.6rem; line-height: 1; cursor: pointer;
+  transition: transform .15s;
+}
+.arrow:active { transform: scale(.9); }
+.prev { left: .75rem; }
+.next { right: .75rem; }
+
+/* 下方圓點：目前這張會拉長 */
+.dots { position: absolute; bottom: .9rem; left: 50%; translate: -50% 0; display: flex; gap: .5rem; }
+.dots button { width: 10px; height: 10px; padding: 0; border: 1px solid #fff; border-radius: 50%; background: rgb(255 255 255 / .4); cursor: pointer; transition: width .2s, background .2s; }
+.dots button[aria-current] { width: 26px; border-radius: 5px; background: #fff; }
+
+/* 5-2 首頁：分類入口方塊 */
+.cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.75rem, 4vw, 3rem); max-width: 820px; margin: 2.5rem auto 0; }
+.cats a { display: grid; place-items: center; min-height: 110px; text-decoration: none; font-size: 1.1rem; }
+
+/* 5-3 商品頁：上方圖片＋資訊，下方商品資訊與評論 */
+.prod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; margin-bottom: 1.5rem; }
+.prod .pic { border: 1px solid var(--line); }
+.prod h1 { font-size: 1.5rem; font-weight: 400; }
+.size { display: inline-block; margin: .5rem 0; padding: 0 .7rem; border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; }
+.price { font-size: 1.6rem; margin-bottom: 1rem; }
+.acts { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+
+/* 加進購物車、收藏：照 Canva 設計，未點擊是由左到右漸變成白色，點擊後變成實色
+   漸層的兩端顏色註冊成 CSS 變數（@property），漸層變實色時才能有過渡動畫 */
+@property --from { syntax: '<color>'; inherits: false; initial-value: #fff; }
+@property --to   { syntax: '<color>'; inherits: false; initial-value: #fff; }
+.add-cart, .heart {
+  border: 1px solid #000; color: #000; cursor: pointer;
+  background: linear-gradient(90deg, var(--from), var(--to));
+  transition: transform .15s, box-shadow .2s, --from .4s ease, --to .4s ease;
+}
+.add-cart:hover, .heart:hover { box-shadow: 0 3px 10px rgb(0 0 0 / .12); }
+
+/* 加進購物車：直角，淡藍漸層 → 實色藍 */
+.add-cart {
+  --from: #c6e4ff;
+  display: inline-flex; align-items: center; gap: .75rem;
+  min-height: 56px; padding: .5rem 1.5rem .5rem 1rem;
+  border-radius: 0; font-size: 1.05rem;
+}
+.add-cart:active { transform: scale(.96); }
+.add-cart[aria-pressed=true] { --from: #9cd0ff; --to: #9cd0ff; }
+
+/* 收藏：圓形，淡橘漸層 → 實色橘 */
+.heart {
+  --from: #ffe1c6;
+  display: grid; place-items: center; width: 56px; height: 56px;
+  border-radius: 50%;
+}
+.heart:active { transform: scale(.88); }
+.heart[aria-pressed=true] { --from: #ffd2a8; --to: #ffd2a8; }
+
+/* 摺疊列表（商品資訊、評論）：箭頭在右邊，展開時轉向 */
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { display: flex; align-items: center; gap: 1rem; min-height: 52px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary > .icon:last-child { margin-left: auto; transition: rotate .2s; }
+details[open] > summary > .icon:last-child { rotate: 180deg; }
+details p { padding-bottom: 1rem; color: var(--muted); }
+
+/* 評分星星：已選的星星變黃，按下時放大 */
+.stars { display: inline-flex; }
+.stars button { width: 36px; height: 36px; border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--soft); cursor: pointer; transition: transform .15s, color .15s; }
+.stars button.on { color: var(--star); }
+.stars button:active { transform: scale(1.3); }
+
+/* 5-4 購物車：左邊商品列，右邊結帳表單 */
+.cart { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+
+/* 5-5 結帳完成：左邊禮物袋插圖，右邊訂單資訊 */
+.done { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2.5rem; align-items: center; max-width: 600px; margin: 0 auto; }
+.done-info { margin: 0 0 1.5rem; display: grid; gap: .5rem; font-size: 1.1rem; }
+.done-info div { display: flex; flex-wrap: wrap; }
+.done-info dt { font-weight: 400; }
+.done-info dd { margin: 0; }
+
+/* 5-6 登入、註冊：左邊表單，右邊四張插圖 */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
+.form .small { text-align: center; }
+.art { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; justify-items: center; }
+.art .illust { width: min(100%, 130px); height: 120px; object-fit: contain; }
+
+/* 5-7 會員中心 */
+.account-profile { height: var(--account-h); }                                       /* 我的資料：固定高度 */
+.account { display: flex; flex-direction: column; min-height: var(--account-h); }    /* 我的訂單、我的收藏：最小高度與我的資料相同 */
+.account-body { flex: 1; display: flex; flex-direction: column; }
+.account-body > .empty { margin: auto; padding-bottom: 2rem; }                       /* 空狀態置中在分頁下方，稍微偏上 */
+
+/* 問候語與登出按鈕 */
+.hello { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.hello h1 { font-size: 1.4rem; font-weight: 400; }
+.out { display: inline-flex; align-items: center; gap: .25rem; min-height: 36px; padding: .2rem .9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); font-size: .85rem; cursor: pointer; transition: transform .15s, box-shadow .2s; }
+.out:hover { box-shadow: 0 3px 10px rgb(0 0 0 / .12); }
+.out:active { transform: scale(.95); }
+
+/* 分頁：置中排列，間距隨視窗變寬但最多 6rem，大螢幕不會拉得太開 */
+.tabs { display: flex; justify-content: center; gap: clamp(1rem, 8vw, 6rem); border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+.tabs a { padding: .35rem 1rem; margin-bottom: .4rem; border-radius: 8px; text-decoration: none; transition: background .2s; }
+.tabs a:hover, .tabs a[aria-current] { background: var(--tab); }
+
+/* 我的資料：左邊欄位，右邊編輯、保存按鈕 */
+.me { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: start; max-width: 560px; margin: 0 auto; }
+.me-btns { display: grid; gap: 1rem; }
+
+/* 我的訂單：左邊商品列，右邊金額與運送資訊 */
+.order { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--line); }
+
+/* 5-8 我要賣：左邊上傳圖片，右邊商品欄位 */
+.sell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin-bottom: 1rem; }
+.drop { display: grid; place-items: center; align-content: center; gap: .5rem; aspect-ratio: 1; border: 1px solid var(--line); background: var(--glass); cursor: pointer; overflow: hidden; }
+.drop .preview { width: 100%; height: 100%; object-fit: cover; }          /* 選取照片後的預覽 */
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }  /* 隱藏原生檔案欄位，點整個方框即可選檔 */
+.warn { margin: 1.25rem 0; font-size: .9rem; color: #c23b3b; text-align: center; }
+
+/* 5-9 文件頁：認識我們、使用條款、隱私權政策（沒有方框，文字直接放在背景上） */
+.doc { padding-block: .5rem 1rem; }
+.doc h2 { margin: 1.75rem 0 .5rem; font-size: 1.1rem; }
+.doc p + p { margin-top: .75rem; }
+.doc p, .doc li { line-height: 1.85; }
+.clauses { display: grid; gap: .35rem; margin: .75rem 0; }  /* 條列（一、二、三…） */
+.clauses .sub { padding-left: 1.5em; }                      /* 子項目往內縮 */
+.doc .doc-end { margin-top: 2.5rem; text-align: center; }   /* 最下方的「確定」按鈕 */
+
+
+/* ---------- 6. 插圖與動畫 ---------- */
+
+/* 6-1 插圖不可選取、不可拖曳，手機長按也不會跳出儲存圖片 */
+.illust { display: block; }
+.illust, .basket, .giftbag, .garment {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+/* 6-2 動畫：持續微小抖動、衣架擺動、色塊掉落 */
+@keyframes wiggle {
+  0%, 100% { rotate: -2.5deg; }
+  50%      { rotate: 2.5deg; }
+}
+@keyframes swing {
+  0%, 100% { rotate: -4deg; }
+  50%      { rotate: 4deg; }
+}
+@keyframes drop { from { translate: 0 var(--fall, -30px); opacity: 0; } }  /* --fall：掉落的起始高度 */
+
+/* 6-3 登入、註冊插圖：每張的速度與起始點錯開，看起來比較自然 */
+.art .illust { animation: wiggle 2.4s ease-in-out infinite; }
+.art .illust:nth-child(2) { animation-duration: 2.8s; animation-delay: -.9s; }
+.art .illust:nth-child(3) { animation-duration: 2.1s; animation-delay: -1.6s; }
+.art .illust:nth-child(4) { animation-duration: 2.6s; animation-delay: -.4s; }
+
+/* 6-4 衣架：以掛鉤為支點左右擺動 */
+.illust.hanger { transform-origin: 50% 8%; }
+.art .illust.hanger { animation-name: swing; }
+.empty .illust.hanger { animation: swing 2.6s ease-in-out infinite; }
+
+/* 6-5 購物車籃子：色塊在籃子線條後面，先掉進籃子再持續抖動；數量跟著購物車商品數增加 */
+.basket { position: relative; width: 160px; aspect-ratio: 360 / 265; margin: -.5rem auto 1rem; }
+.basket img { position: absolute; }
+.basket .frame { inset: 0; width: 100%; z-index: 1; }
+.blob { width: 34%; animation: drop .35s ease-out, wiggle 2.2s ease-in-out infinite; }
+.b0 { left: 14%; top: 50%; }
+.b1 { left: 34%; top: 40%; animation-duration: .35s, 2.6s; animation-delay: 0s, -.7s; }
+.b2 { left: 52%; top: 46%; animation-duration: .35s, 2s;   animation-delay: 0s, -1.3s; }
+.b3 { left: 30%; top: 62%; animation-duration: .35s, 2.4s; animation-delay: 0s, -.3s; }
+
+/* 6-6 結帳完成禮物袋：四個色塊從上方依序掉進袋口，再持續抖動 */
+.giftbag { position: relative; width: 190px; aspect-ratio: 314 / 400; }
+.giftbag img { position: absolute; }
+.giftbag .frame { inset: 0; width: 100%; z-index: 1; }
+.giftbag .blob { --fall: -120px; width: 32%; animation: drop .5s ease-out both, wiggle 2.2s ease-in-out infinite; }
+.g0 { left: 18%; top: 6%;  animation-delay: .1s, -.4s; }
+.g1 { left: 40%; top: 0;   animation-delay: .35s, -1.1s; animation-duration: .5s, 2.6s; }
+.g2 { left: 58%; top: 5%;  animation-delay: .6s, -.7s;  animation-duration: .5s, 2s; }
+.g3 { left: 30%; top: 9%;  animation-delay: .85s, -1.5s; animation-duration: .5s, 2.4s; }
+
+
+/* ---------- 7. 響應式 ---------- */
+
+/* 7-1 平板（900px 以下）：商品一排 3 張 */
+@media (max-width: 900px) {
+  .grid { --cols-n: 3; }
+}
+
+/* 7-2 手機與小平板（720px 以下） */
+@media (max-width: 720px) {
+  :root { --account-h: 40.5rem; }  /* 欄位改成上下排列，會員中心需要比較高 */
+
+  /* 頁首：左上角選單按鈕，點開後從頁首往下展開毛玻璃選單 */
+  .bar { padding-bottom: .5rem; }
+  .menu-btn {
+    display: grid; align-content: center; gap: 5px; justify-self: start;
+    width: 44px; height: 44px; padding: 0 11px; border: 0; background: none; cursor: pointer;
+  }
+  .menu-btn span { height: 2px; border-radius: 1px; background: currentColor; transition: transform .25s, opacity .2s; }
+  /* 選單打開時，三條線變成 ✕ */
+  .menu-open .menu-btn span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-open .menu-btn span:nth-child(2) { opacity: 0; }
+  .menu-open .menu-btn span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .logo img:first-child { width: 32px; }
+  .logo img:last-child { width: 84px; }
+
+  /* 主選單：平常隱藏，打開時覆蓋頁首以下的畫面並模糊後方 */
+  .nav {
+    position: absolute; top: 100%; left: 0; right: 0;
+    height: calc(100dvh - 100%); flex-direction: column; justify-content: flex-start; gap: .25rem;
+    padding: 1.5rem 1.25rem; border-top: 1px solid var(--line);
+    background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    opacity: 0; visibility: hidden; transform: translateY(-12px);
+    transition: opacity .25s, transform .25s, visibility .25s;
+  }
+  .menu-open .nav { opacity: 1; visibility: visible; transform: none; }
+  .nav a { padding: .8rem 1rem; font-size: 1.15rem; border-radius: 10px; }
+  .menu-open { overflow: hidden; }  /* 選單打開時頁面不能捲動 */
+
+  /* 輪播廣告：文字在上、插圖在下 */
+  .slide { grid-template-columns: 1fr; min-height: 340px; background: var(--bg); }
+  .slide h2 { padding-bottom: 0; }
+  .slide .garment { width: 150px; padding-bottom: 2.5rem; }
+
+  /* 兩欄版面都改成單欄 */
+  .prod, .cart, .split, .sell, .order, .me, .done { grid-template-columns: minmax(0, 1fr); }
+  .giftbag { margin: 0 auto; width: 160px; }
+  .art { display: none; }  /* 登入、註冊插圖在手機上隱藏 */
+  .me-btns { grid-auto-flow: column; justify-content: start; }
+  .cats a { min-height: 80px; }
+}
+
+/* 7-3 手機（560px 以下）：商品一排 2 張 */
+@media (max-width: 560px) {
+  .grid { --cols-n: 2; gap: 1rem; }
+}
