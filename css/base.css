@@ -1,0 +1,125 @@
+/* ==========================================================
+   base.css｜基本設定
+   設計變數、深淺色模式、瀏覽器預設樣式重設、滑鼠游標、選取文字、聚焦外框、減少動態效果
+   載入順序：base → components → layout → pages → animations（後面的規則會蓋過前面的，順序不能調換）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   手機版調整寫在各檔案最後的 @media 區塊，和它調整的元件放在同一個檔案
+   ========================================================== */
+
+/* ---------- 設計變數：顏色、字體、尺寸統一在這裡調整 ---------- */
+:root {
+  color-scheme: light dark;
+
+  /* 背景漸層（左上淡藍、右下淡橘） */
+  --background-top: light-dark(#eaf3fd, #14202c);
+  --background-bottom: light-dark(#fdeee2, #2a2020);
+
+  /* 毛玻璃底色：白色、不透明度 55% */
+  --glass-color: light-dark(rgb(255 255 255 / .55), rgb(29 40 51 / .55));
+
+  /* 文字與線條 */
+  /* 主要文字 */
+  --text-color: light-dark(#2b2f33, #e8edf2);
+  /* 次要文字 */
+  --muted-color: light-dark(#6b7178, #a3adb7);
+  /* 外框線 */
+  --border-color: light-dark(#5c6166, #8b959f);
+
+  /* 功能色 */
+  /* hover 底色 */
+  --hover-color: light-dark(#d9dde1, #3a4652);
+  /* 商品圖底色 */
+  --image-background: light-dark(rgb(231 233 236 / .8), rgb(44 54 64 / .8));
+  /* 主要按鈕：淡黃 */
+  --button-color: light-dark(#fdf0c2, #5a4c1f);
+  /* 選取中的選單、分頁：淡橘 */
+  --selected-color: light-dark(#fbe2cc, #5a3f2a);
+  /* 成功訊息、編輯按鈕：淡綠 */
+  --success-color: light-dark(#ddf3d2, #2c4a26);
+  /* 停用、未完成：灰 */
+  --disabled-color: light-dark(#d5d8dc, #3b434b);
+  /* 購物車紅點 */
+  --badge-color: #e5484d;
+  /* 評分星星 */
+  --star-color: #f2b01e;
+
+  /* 字體：justfont 開源粉圓（Huninn），沒有時依序使用系統圓體、黑體 */
+  --font-family: "Huninn", "jf-openhuninn", "Yuanti TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+
+  /* 圖示濾鏡：淺色模式不變，深色模式反白（見下方） */
+  --icon-filter: none;
+
+  /* 會員中心方框高度：「我的資料」固定這個高度，其他分頁以它為最小高度（已包含保存成功訊息的空間） */
+  --account-height: 37rem;
+}
+
+/* 使用者或檢視器指定的深淺色模式 */
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; --icon-filter: invert(1); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --icon-filter: invert(1); }
+}
+
+/* ---------- 基本設定：重設瀏覽器預設樣式 ---------- */
+* { box-sizing: border-box; min-width: 0; }
+
+/* 頁面：頁首、內容、頁尾上下排列，內容不足時頁尾仍貼齊底部 */
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  color: var(--text-color);
+  font: 16px/1.6 var(--font-family);
+  background: linear-gradient(150deg, var(--background-top) 45%, var(--background-bottom)) fixed;
+}
+
+a { color: inherit; }
+h1, h2, h3, p, figure, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+hr { border: 0; border-top: 1px solid var(--border-color); margin: 1rem 0; }
+
+/* 滑鼠游標：images/cursor/ 的 32×32 圖片，都有白色外框，深色背景也看得到
+   url 後面的兩個數字是熱點位置（實際點擊的那一點）；圖片載入失敗時改用後面的瀏覽器預設游標
+   規則由弱到強排列：一般 → 文字 → 可點擊 → 停用，後面的會蓋過前面的 */
+
+/* 一般：衣架，熱點在掛鉤頂端 */
+html { cursor: url("../images/cursor/hanger.png") 14 2, auto; }
+
+/* 文字選取：I 字形，熱點在中心；輸入框與可閱讀的文字 */
+input:not([type=file]), textarea, p, h1, h2, h3, li, dt, dd {
+  cursor: url("../images/cursor/text.png") 16 16, text;
+}
+
+/* 可點擊：衣架傾斜；連結、按鈕裡的文字（例如商品卡片的名稱）也算可點擊 */
+a, button, summary, select, option, label[for], .photo-drop, .chip, a *, button *, summary *,
+label[for] *, .chip * {
+  cursor: url("../images/cursor/hanger-pointer.png") 10 2, pointer;
+}
+
+/* 禁止：X 符號，熱點在中心；停用的按鈕、欄位，以及購物車是空的時整組停用的結帳表單 */
+:is(input, textarea, select, button):disabled, :disabled *, fieldset:disabled label {
+  cursor: url("../images/cursor/not-allowed.png") 16 16, not-allowed;
+}
+
+/* 選取文字的顏色：Sage 綠底、白字（深淺色模式相同） */
+::selection { background: #5e7a6b; color: #fff; }
+
+/* hidden 屬性一定隱藏（避免被 display 規則蓋過） */
+[hidden] { display: none !important; }
+
+/* 鍵盤操作時的聚焦外框 */
+:focus-visible { outline: 3px solid #4d8fd6; outline-offset: 2px; }
+
+/* 使用者開啟「減少動態效果」時，關閉所有動畫與過渡 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* 手機與小平板（720px 以下）：欄位改成上下排列，會員中心需要比較高 */
+@media (max-width: 720px) {
+  :root { --account-height: 40.5rem; }
+}

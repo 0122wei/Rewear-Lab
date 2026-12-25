@@ -1,0 +1,404 @@
+/* ==========================================================
+   components.css｜共用元件
+   毛玻璃、版面小工具、訊息與空狀態、提示框與通知、圖示、按鈕、表單欄位、下拉選單、商品列表與卡片、商品列、金額小計
+   載入順序：base → components → layout → pages → animations（後面的規則會蓋過前面的，順序不能調換）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   手機版調整寫在各檔案最後的 @media 區塊，和它調整的元件放在同一個檔案
+   ========================================================== */
+
+/* ---------- 共用元件（任何頁面都可能用到） ---------- */
+
+/* 毛玻璃：所有白底黑框的區塊與輸入框共用 */
+.glass, input, select, textarea {
+  background: var(--glass-color);
+  border: 1px solid var(--border-color);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* 版面小工具 */
+/* 方框內距 */
+.box { padding: clamp(1.25rem, 4vw, 2.5rem); }
+
+/* 較窄的置中方框（登入、註冊、我要賣、結帳完成） */
+.narrow { max-width: 780px; margin-inline: auto; }
+
+/* 頁面標題 */
+.title { text-align: center; font-size: 1.4rem; font-weight: 400; margin-bottom: 1.5rem; }
+
+/* 區塊標題；被連結時留出頁首高度 */
+.section-title {
+  scroll-margin-top: 7rem;
+  font-size: 1.15rem;
+  font-weight: 400;
+  margin: 2rem 0 .75rem;
+}
+
+/* 小字說明 */
+.note, .small { font-size: .85rem; color: var(--muted-color); margin-top: .75rem; }
+.center { text-align: center; }
+
+/* 訊息與空狀態 */
+/* 成功訊息 */
+.message {
+  margin-top: 1rem;
+  padding: .6rem 1rem;
+  background: var(--success-color);
+  border: 1px solid var(--border-color);
+}
+
+.message:empty { display: none; }
+
+/* 沒有內容時的插圖＋文字 */
+.empty-state { text-align: center; color: var(--muted-color); padding: 1.5rem 0; }
+.empty-state .illustration { width: 110px; margin: 0 auto .5rem; }
+.empty-state .button { margin-top: 1rem; }
+
+/* 提示框與通知：黑框白色半透明毛玻璃＋警告圖示
+   .tooltip   表單驗證、未登入提醒，箭頭指向目標元素（由 app.js 定位）
+   .toast 沒有指向元素的錯誤或警告（例如商品已售出、連線失敗），固定在頁首下方置中 */
+.tooltip, .toast {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid #000;
+  background: var(--glass-color);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font: .95rem/1.4 var(--font-family);
+  color: var(--text-color);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .1);
+  animation: tip-in .15s ease-out;
+}
+
+.tooltip { position: absolute; z-index: 30; padding: .5rem .9rem .5rem .6rem; }
+
+/* 提示框上方的箭頭：旋轉 45 度的小方塊，只留上、左兩邊框 */
+.tooltip::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  rotate: 45deg;
+  border: solid #000;
+  border-width: 1px 0 0 1px;
+  background: inherit;
+}
+
+.toast {
+  position: fixed;
+  top: 7.5rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 40;
+  max-width: min(90vw, 480px);
+  padding: .6rem 1rem .6rem .7rem;
+}
+
+@keyframes tip-in {
+  from { opacity: 0; translate: 0 -4px; }
+}
+
+/* 圖示（images/icon/ 的 SVG）：深色模式反白；加進購物車、收藏按鈕的底色永遠是淺色，所以不反白 */
+.icon { display: block; flex: none; user-select: none; filter: var(--icon-filter); }
+.cart-button, .favorite-button { --icon-filter: none; }
+
+/* 按鈕：淡黃圓角；hover 浮出陰影，按下微縮 */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .5rem 2.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--button-color);
+  text-decoration: none;
+  transition: transform .15s, background .2s, box-shadow .2s;
+}
+
+.button:hover { box-shadow: 0 3px 10px rgb(0 0 0 / .12); }
+.button:active { transform: scale(.95); }
+
+.button:disabled {
+  background: var(--disabled-color);
+  color: var(--muted-color);
+  box-shadow: none;
+  transform: none;
+}
+
+/* 全寬按鈕 */
+.button.wide { width: 100%; margin-top: .75rem; }
+
+/* 直角綠色按鈕（編輯、保存） */
+.button.square { border-radius: 0; padding-inline: 1.5rem; background: var(--success-color); }
+.button.square:disabled { background: var(--disabled-color); }
+
+/* 次要按鈕：毛玻璃底（例如「查看評論」） */
+.button.ghost { background: var(--glass-color); }
+
+/* 只給螢幕閱讀器的文字：畫面上隱藏，但仍可被讀到 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 表單還有必填欄位沒填時，送出按鈕顯示灰色，但仍可點擊，點了會出現提示 */
+form:invalid [type=submit]:not(:disabled) {
+  background: var(--disabled-color);
+  color: var(--muted-color);
+}
+
+/* 表單欄位 */
+.field { margin-bottom: 1.1rem; }
+label { display: block; font-size: .9rem; margin-bottom: .25rem; }
+input, select, textarea { width: 100%; min-height: 44px; padding: .5rem .75rem; font-size: 16px; }
+
+/* 輸入框左邊有圖示 */
+.has-icon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .6rem;
+  align-items: center;
+}
+
+/* 我的資料：未按「編輯」前欄位停用，只留底線、文字變灰（游標為禁止符號） */
+.profile-form input:disabled {
+  border-width: 0 0 1px;
+  padding-inline: 0;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--muted-color);
+}
+
+/* 下拉選單（運送方式、分類）：使用可自訂的下拉選單（Chrome 135 以上支援），
+   展開的選項清單才能套用可點擊游標、圓體字與毛玻璃；不支援的瀏覽器維持原生下拉選單 */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+
+  select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    border-radius: 0;
+  }
+
+  /* 右側箭頭：沿用商品頁摺疊列表的圖示，展開時轉向 */
+  select::picker-icon {
+    content: "";
+    width: 22px;
+    height: 22px;
+    background: url("../images/icon/arrow_down.svg") center / contain no-repeat;
+    filter: var(--icon-filter);
+    transition: rotate .2s;
+  }
+
+  select:open::picker-icon { rotate: 180deg; }
+
+  /* 選項清單：白底半透明毛玻璃、黑框，和輸入框一致 */
+  ::picker(select) {
+    margin-top: 4px;
+    padding: .25rem 0;
+    border: 1px solid var(--border-color);
+    background: var(--glass-color);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-radius: 0;
+    box-shadow: 0 4px 14px rgb(0 0 0 / .1);
+  }
+
+  /* 「請選擇」只當預設文字，不出現在清單裡 */
+  option[value=""] { display: none; }
+  option { min-height: 40px; padding: .4rem .75rem; transition: background .2s; }
+  option:hover, option:focus-visible { background: var(--hover-color); }
+  option:checked { background: var(--selected-color); }
+
+  /* 已選的項目用底色標示，不顯示勾勾 */
+  option::checkmark { display: none; }
+}
+
+/* 停用的欄位：購物車是空的時，整組 fieldset 一起停用 */
+fieldset { margin: 0; padding: 0; border: 0; }
+
+input:disabled, select:disabled, textarea:disabled {
+  background: var(--disabled-color);
+  color: var(--muted-color);
+}
+
+fieldset:disabled label { color: var(--muted-color); }
+
+/* 商品列表：電腦版一排 4 張（照 Canva），平板 3 張，手機 2 張 */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns, 4), minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+/* 商品卡片 */
+.product-card { position: relative; padding: .5rem; }
+.product-card-link { display: block; text-decoration: none; }
+
+/* 連結撐滿整張卡片，點卡片任何地方都進入商品頁 */
+.product-card-link::after { content: ""; position: absolute; inset: 0; }
+.product-card p, .product-card b { font-size: .9rem; font-weight: 400; }
+.product-card p { margin-top: .4rem; }
+
+/* 卡片下方：左邊價格，右邊收藏按鈕 */
+.product-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 1.6;
+}
+
+/* 收藏按鈕：大小不超過價格那一行的高度；沒有外框與背景，已收藏時底色和商品頁的收藏按鈕相同 */
+.card-favorite {
+  position: relative;
+  /* 疊在卡片連結上方 */
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: .9rem;
+  transition: background .2s, box-shadow .2s, transform .15s;
+}
+
+/* 擴大可點擊範圍，外觀不變 */
+.card-favorite::before { content: ""; position: absolute; inset: -8px; }
+
+/* hover：和頁尾連結一樣的灰色圓底，用 box-shadow 往外多 4px，比收藏後的橘色圓底大一圈（不影響版面） */
+.card-favorite:hover { background: var(--hover-color); box-shadow: 0 0 0 4px var(--hover-color); }
+.card-favorite:active { transform: scale(.9); }
+
+/* 淺色底，深色模式圖示也不反白 */
+.card-favorite[aria-pressed=true] { background: #ffd2a8; --icon-filter: none; }
+
+/* 已收藏時 hover：橘色圓底外圍一圈灰色 */
+.card-favorite[aria-pressed=true]:hover {
+  background: #ffd2a8;
+  box-shadow: 0 0 0 4px var(--hover-color);
+}
+
+/* 商品圖：正方形 */
+.product-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--image-background);
+  overflow: hidden;
+}
+
+.product-image img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 已售出橫條：疊在商品圖片下緣、寬度與圖片相同，綠色半透明毛玻璃 */
+.sold-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: .35rem .9rem;
+  font-size: 1.05rem;
+  color: #000;
+  /* #99e17a，不透明度 55% */
+  background: rgb(153 225 122 / .55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* 購物車、訂單、評論頁的小圖不顯示橫條 */
+.item-row .sold-banner, .review-head .sold-banner { display: none; }
+
+/* 商品頁大圖：橫條加大 */
+.product-detail .sold-banner { padding: .6rem 1.25rem; font-size: 1.3rem; }
+
+/* 已售出的加進購物車按鈕：灰色、不可點擊 */
+.cart-button:disabled {
+  --gradient-start: var(--disabled-color);
+  --gradient-end: var(--disabled-color);
+  color: var(--muted-color);
+  box-shadow: none;
+  transform: none;
+}
+
+/* 卡片 hover：往上浮起並出現陰影，按下時微縮；商品卡片、首頁橫幅、分類入口共用 */
+.product-card, .carousel, .category-links a { transition: transform .2s, box-shadow .2s; }
+
+.product-card:hover, .carousel:hover, .category-links a:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgb(0 0 0 / .08);
+}
+
+/* 按收藏按鈕時卡片不縮小 */
+.product-card:has(.product-card-link:active), .carousel:has(.slide:active),
+.category-links a:active {
+  transform: scale(.97);
+}
+
+/* 衣服示意圖（沒有商品照片時） */
+.garment { width: 72%; height: auto; }
+.garment path { stroke: rgb(0 0 0 / .25); stroke-width: 1.5; stroke-linejoin: round; }
+.garment .seam { fill: none; }
+
+/* 購物車、訂單的商品列：點商品進入商品頁，右側是移除按鈕 */
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: .5rem 1rem .5rem .5rem;
+  margin-bottom: .75rem;
+  transition: box-shadow .2s;
+}
+
+.item-row:has(.item-row-link:hover) { box-shadow: 0 4px 14px rgb(0 0 0 / .08); }
+
+.item-row-link {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  text-decoration: none;
+}
+
+.item-row-link:active { transform: scale(.98); }
+
+.remove-button {
+  min-height: 36px;
+  padding: .2rem .9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--glass-color);
+  font-size: .85rem;
+  transition: transform .15s, background .2s;
+}
+
+.remove-button:hover { background: var(--hover-color); }
+.remove-button:active { transform: scale(.94); }
+
+/* 金額小計列 */
+.summary-row { display: flex; justify-content: space-between; padding: .3rem 0; }
+
+/* 平板（900px 以下）：商品一排 3 張 */
+@media (max-width: 900px) {
+  .product-grid { --grid-columns: 3; }
+}
+
+/* 手機（560px 以下）：商品一排 2 張 */
+@media (max-width: 560px) {
+  .product-grid { --grid-columns: 2; gap: 1rem; }
+}

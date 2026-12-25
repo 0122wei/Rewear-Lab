@@ -1,0 +1,76 @@
+/* ==========================================================
+   animations.css｜插圖與動畫
+   插圖不可選取、抖動與擺動動畫、購物車籃子、結帳完成禮物袋
+   載入順序：base → components → layout → pages → animations（後面的規則會蓋過前面的，順序不能調換）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   手機版調整寫在各檔案最後的 @media 區塊，和它調整的元件放在同一個檔案
+   ========================================================== */
+
+/* 插圖不可選取、不可拖曳，手機長按也不會跳出儲存圖片 */
+.illustration { display: block; }
+
+.illustration, .basket, .gift-bag, .garment {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+/* 動畫：持續微小抖動、衣架擺動、色塊掉落 */
+@keyframes wiggle {
+  0%, 100% { rotate: -2.5deg; }
+  50% { rotate: 2.5deg; }
+}
+
+@keyframes swing {
+  0%, 100% { rotate: -4deg; }
+  50% { rotate: 4deg; }
+}
+
+/* --fall-distance：掉落的起始高度 */
+@keyframes drop {
+  from { translate: 0 var(--fall-distance, -30px); opacity: 0; }
+}
+
+/* 登入、註冊插圖：每張的速度與起始點錯開，看起來比較自然 */
+.auth-art .illustration { animation: wiggle 2.4s ease-in-out infinite; }
+.auth-art .illustration:nth-child(2) { animation-duration: 2.8s; animation-delay: -.9s; }
+.auth-art .illustration:nth-child(3) { animation-duration: 2.1s; animation-delay: -1.6s; }
+.auth-art .illustration:nth-child(4) { animation-duration: 2.6s; animation-delay: -.4s; }
+
+/* 衣架：以掛鉤為支點左右擺動 */
+.illustration.hanger { transform-origin: 50% 8%; }
+.auth-art .illustration.hanger { animation-name: swing; }
+.empty-state .illustration.hanger { animation: swing 2.6s ease-in-out infinite; }
+
+/* 購物車籃子：色塊在籃子線條後面，先掉進籃子再持續抖動；數量跟著購物車商品數增加 */
+.basket { position: relative; width: 160px; aspect-ratio: 360 / 265; margin: -.5rem auto 1rem; }
+.basket img { position: absolute; }
+.basket .frame { inset: 0; width: 100%; z-index: 1; }
+.blob { width: 34%; animation: drop .35s ease-out, wiggle 2.2s ease-in-out infinite; }
+.basket-blob-0 { left: 14%; top: 50%; }
+.basket-blob-1 { left: 34%; top: 40%; animation-duration: .35s, 2.6s; animation-delay: 0s, -.7s; }
+.basket-blob-2 { left: 52%; top: 46%; animation-duration: .35s, 2s; animation-delay: 0s, -1.3s; }
+.basket-blob-3 { left: 30%; top: 62%; animation-duration: .35s, 2.4s; animation-delay: 0s, -.3s; }
+
+/* 結帳完成禮物袋：四個色塊從上方依序掉進袋口，再持續抖動 */
+.gift-bag { position: relative; width: 190px; aspect-ratio: 314 / 400; }
+.gift-bag img { position: absolute; }
+.gift-bag .frame { inset: 0; width: 100%; z-index: 1; }
+
+.gift-bag .blob {
+  --fall-distance: -120px;
+  width: 32%;
+  animation: drop .5s ease-out both, wiggle 2.2s ease-in-out infinite;
+}
+
+.gift-blob-0 { left: 18%; top: 6%; animation-delay: .1s, -.4s; }
+.gift-blob-1 { left: 40%; top: 0; animation-delay: .35s, -1.1s; animation-duration: .5s, 2.6s; }
+.gift-blob-2 { left: 58%; top: 5%; animation-delay: .6s, -.7s; animation-duration: .5s, 2s; }
+.gift-blob-3 { left: 30%; top: 9%; animation-delay: .85s, -1.5s; animation-duration: .5s, 2.4s; }
+
+/* 手機與小平板（720px 以下）：禮物袋置中、縮小 */
+@media (max-width: 720px) {
+  .gift-bag { margin: 0 auto; width: 160px; }
+}

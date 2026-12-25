@@ -1,0 +1,210 @@
+/* ==========================================================
+   layout.css｜版面骨架
+   主要內容區、頁首（Logo、圖示、主選單、手機版選單）、頁尾
+   載入順序：base → components → layout → pages → animations（後面的規則會蓋過前面的，順序不能調換）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   手機版調整寫在各檔案最後的 @media 區塊，和它調整的元件放在同一個檔案
+   ========================================================== */
+
+/* 主要內容區：最大寬度 1100px，置中 */
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+
+/* 頁首：固定在上方 */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* 毛玻璃放在 ::before，頁首本身不加濾鏡，手機選單才能模糊後方頁面 */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass-color);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.header-bar {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: .5rem 1.25rem 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+/* Logo：平常縮小，滑鼠移上去放大回原本大小（用 scale 不影響版面，不會推動旁邊元素） */
+.logo {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  scale: .82;
+  transition: scale .25s ease;
+}
+
+.logo:hover, .logo:focus-visible { scale: 1; }
+.logo img { display: block; height: auto; }
+
+/* 右上角：購物車、會員圖示 */
+.header-icons { justify-self: end; display: flex; gap: .25rem; }
+
+.header-icons a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transition: background .2s;
+}
+
+/* 目前所在頁面維持 hover 底色 */
+.header-icons a:hover, .header-icons a[aria-current] { background: var(--hover-color); }
+
+/* 購物車紅點 */
+.cart-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--badge-color);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* 主選單 */
+.main-nav {
+  display: flex;
+  justify-content: center;
+  gap: clamp(1rem, 5vw, 4rem);
+  padding: .25rem 1rem .4rem;
+  overflow-x: auto;
+}
+
+.main-nav a {
+  padding: .35rem .9rem;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .2s;
+}
+
+.main-nav a:hover, .main-nav a[aria-current] { background: var(--selected-color); }
+
+/* 選單按鈕：只在手機版顯示（見第 7 節） */
+.menu-button { display: none; }
+
+/* 頁尾：左邊社群圖示，右邊條款連結 */
+.site-footer {
+  border-top: 1px solid var(--border-color);
+  background: var(--glass-color);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.site-footer > div {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: .9rem;
+}
+
+.site-footer nav { display: flex; align-items: center; gap: 1.5rem; }
+.site-footer a { text-decoration: none; }
+
+/* 頁尾連結：社群圖示與條款連結共用同一種 hover／按下效果 */
+.site-footer nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 999px;
+  transition: background .2s, transform .15s;
+}
+
+/* 目前所在頁面維持 hover 底色 */
+.site-footer nav a:hover, .site-footer nav a[aria-current] { background: var(--hover-color); }
+.site-footer nav a:active { transform: scale(.9); }
+
+/* 社群圖示：深色模式反白 */
+.site-footer .social { gap: .5rem; }
+.social a { width: 44px; }
+.social img { filter: var(--icon-filter); }
+
+/* 條款連結：靠右，和左邊社群圖示垂直置中對齊（兩者連結高度都是 44px）
+   負的右邊距抵銷連結內距，讓最後一個字貼齊頁面右緣 */
+.site-footer .footer-links { gap: .25rem; margin-right: -.9rem; }
+.footer-links a { padding-inline: .9rem; }
+
+/* 手機與小平板（720px 以下） */
+@media (max-width: 720px) {
+  /* 頁首：左上角選單按鈕，點開後從頁首往下展開毛玻璃選單 */
+  .header-bar { padding-bottom: .5rem; }
+
+  .menu-button {
+    display: grid;
+    align-content: center;
+    gap: 5px;
+    justify-self: start;
+    width: 44px;
+    height: 44px;
+    padding: 0 11px;
+    border: 0;
+    background: none;
+  }
+
+  .menu-button span {
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform .25s, opacity .2s;
+  }
+
+  /* 選單打開時，三條線變成 ✕ */
+  .menu-open .menu-button span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-open .menu-button span:nth-child(2) { opacity: 0; }
+  .menu-open .menu-button span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .logo img:first-child { width: 32px; }
+  .logo img:last-child { width: 84px; }
+
+  /* 主選單：平常隱藏，打開時覆蓋頁首以下的畫面並模糊後方 */
+  .main-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: calc(100dvh - 100%);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: .25rem;
+    padding: 1.5rem 1.25rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--glass-color);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-12px);
+    transition: opacity .25s, transform .25s, visibility .25s;
+  }
+
+  .menu-open .main-nav { opacity: 1; visibility: visible; transform: none; }
+  .main-nav a { padding: .8rem 1rem; font-size: 1.15rem; border-radius: 10px; }
+
+  /* 選單打開時頁面不能捲動 */
+  .menu-open { overflow: hidden; }
+}

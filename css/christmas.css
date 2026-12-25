@@ -1,0 +1,53 @@
+/* ==========================================================
+   christmas.css｜聖誕節裝飾：首頁分類入口的聖誕插圖
+   只用 CSS 加上插圖，不改任何 HTML 或 JS；季節過後刪除 index.html 載入這個檔案的那一行即可
+   插圖檔案放在 images/christmas/，目前用到 gift、tree、gingerbread，其餘備用
+   載入順序：放在所有樣式最後（animations.css 之後）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   ========================================================== */
+
+/* 分類入口方框：作為插圖定位的基準 */
+.category-links a { position: relative; }
+
+/* 插圖共用設定：純裝飾，不擋點擊；圖片與位置由下方各方框指定 */
+.category-links a::after {
+  content: "";
+  position: absolute;
+  width: var(--decoration-size, 44px);
+  aspect-ratio: 1;
+  background: var(--decoration-image) center / contain no-repeat;
+  rotate: var(--decoration-rotate, 0deg);
+  pointer-events: none;
+}
+
+/* 女裝：禮物，左上角 */
+.category-links a:nth-child(1)::after {
+  --decoration-image: url("../images/christmas/gift.webp");
+  --decoration-rotate: -12deg;
+  top: 12px;
+  left: 14px;
+}
+
+/* 男裝：聖誕樹，右下角 */
+.category-links a:nth-child(2)::after {
+  --decoration-image: url("../images/christmas/tree.webp");
+  --decoration-size: 48px;
+  right: 12px;
+  bottom: 10px;
+}
+
+/* 童裝：薑餅人，右上角 */
+.category-links a:nth-child(3)::after {
+  --decoration-image: url("../images/christmas/gingerbread.webp");
+  --decoration-rotate: 10deg;
+  top: 10px;
+  right: 14px;
+}
+
+/* 手機與小平板（720px 以下）：方框變小，插圖跟著縮小並貼近角落 */
+@media (max-width: 720px) {
+  .category-links a::after { width: calc(var(--decoration-size, 44px) * .6); }
+  .category-links a:nth-child(1)::after { top: 6px; left: 6px; }
+  .category-links a:nth-child(2)::after { right: 6px; bottom: 6px; }
+  .category-links a:nth-child(3)::after { top: 6px; right: 6px; }
+}
