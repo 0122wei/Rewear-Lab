@@ -1,0 +1,28 @@
+<%--
+  使用方式：
+  1. 把本檔複製成 WEB-INF/db-config.jspf（不要把實際檔案上傳 GitHub）。
+  2. 優先用環境變數 REWEAR_DB_URL / REWEAR_DB_USER / REWEAR_DB_PASSWORD，
+     或只在本機 db-config.jspf 填入自己的 MySQL 帳號密碼。
+  本範例不含任何真實密碼。
+--%>
+<%@ page pageEncoding="UTF-8" import="java.sql.*" %>
+<%!
+final String REWEAR_DB_URL_PLACEHOLDER =
+    "jdbc:mysql://127.0.0.1:3306/rewear_lab?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Taipei";
+final String REWEAR_DB_USER_PLACEHOLDER = "root";
+final String REWEAR_DB_PASSWORD_PLACEHOLDER = "CHANGE_ME";
+
+String rewearEnv(String name, String fallback) {
+  String value = System.getenv(name);
+  if (value == null || value.trim().isEmpty()) value = System.getProperty(name);
+  return value == null || value.trim().isEmpty() ? fallback : value.trim();
+}
+
+Connection getConn() throws Exception {
+  Class.forName("com.mysql.cj.jdbc.Driver");
+  String url = rewearEnv("REWEAR_DB_URL", REWEAR_DB_URL_PLACEHOLDER);
+  String user = rewearEnv("REWEAR_DB_USER", REWEAR_DB_USER_PLACEHOLDER);
+  String password = rewearEnv("REWEAR_DB_PASSWORD", REWEAR_DB_PASSWORD_PLACEHOLDER);
+  return DriverManager.getConnection(url, user, password);
+}
+%>

@@ -1,0 +1,8 @@
+<Context>
+  <!-- Tomcat 設定（不是後端程式）：RewriteValve 把 /api/* 轉到 api.jsp。 -->
+  <Valve className="org.apache.catalina.valves.rewrite.RewriteValve" />
+  <Valve className="org.apache.catalina.valves.RemoteIpValve"
+         remoteIpHeader="x-forwarded-for"
+         protocolHeader="x-forwarded-proto"
+         protocolHeaderHttpsValue="https" />
+</Context>

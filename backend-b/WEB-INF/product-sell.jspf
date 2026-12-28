@@ -1,0 +1,751 @@
+<%@ page pageEncoding="UTF-8" import="java.util.*,java.io.*,java.sql.*,java.nio.charset.StandardCharsets,java.nio.file.*,java.util.regex.*" %>
+<%!
+/*
+ * B｜商品＋我要賣共用 helper（JSP-only，接 rewear_lab 共用 schema）。
+ * 使用前先 include /WEB-INF/db-config.jspf 取得 getConn()。
+ * 不使用 Servlet 類別、Java EE 框架或 Part API；multipart 在此自行解析。
+ */
+
+class ApiFailure extends Exception {
+  int status;
+  String code;
+  String field;
+  ApiFailure(int status, String code, String field, String message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.field = field == null ? "" : field;
+  }
+}
+
+class ProductData {
+  long id;
+  Long sellerId;
+  String name;
+  int price;
+  String category;
+  String condition;
+  String size;
+  String description;
+  boolean sold;
+  String status;
+  List<String> images = new ArrayList<String>();
+}
+
+class ApplicationData {
+  long id;
+  long userId;
+  Long productId;
+  String sellerName;
+  String sellerEmail;
+  String name;
+  int price;
+  String category;
+  String condition;
+  String size;
+  String description;
+  String status;
+  String reviewNote;
+  Timestamp createdAt;
+  Timestamp reviewedAt;
+  List<String> images = new ArrayList<String>();
+}
+
+ApiFailure fail(int status, String code, String field, String message) {
+  return new ApiFailure(status, code, field, message);
+}
+
+IllegalArgumentException bad(String field, String message) {
+  return new IllegalArgumentException(field + "|" + message);
+}
+
+PreparedStatement q(Connection c, String sql, Object... args) throws SQLException {
+  PreparedStatement p = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+  for (int i = 0; i < args.length; i++) {
+    if (args[i] == null) p.setNull(i + 1, Types.BIGINT);
+    else p.setObject(i + 1, args[i]);
+  }
+  return p;
+}
+
+String trim(String value) {
+  return value == null ? "" : value.trim();
+}
+
+String firstNonBlank(String... values) {
+  for (String value : values) {
+    if (value != null && !value.trim().isEmpty()) return value.trim();
+  }
+  return "";
+}
+
+int parseInt(String value, int defaultValue, int min, int max, String field, String label) {
+  if (value == null || value.trim().isEmpty()) return defaultValue;
+  try {
+    int number = Integer.parseInt(value.trim());
+    if (number < min || number > max) throw new NumberFormatException();
+    return number;
+  } catch (NumberFormatException e) {
+    throw bad(field, label + "格式錯誤");
+  }
+}
+
+Long parseLongId(String value, String field, String label) {
+  String text = trim(value);
+  if (text.isEmpty()) return null;
+  try {
+    long number = Long.parseLong(text);
+    if (number <= 0) throw new NumberFormatException();
+    return Long.valueOf(number);
+  } catch (NumberFormatException e) {
+    throw bad(field, label + "格式錯誤");
+  }
+}
+
+/*
+ * B 的 JSP session 介面：正式屬性為 userId（Long）。
+ * 相容讀取 uid / memberId，但 A 的 Node session 不會自動出現在 JSP session；
+ * 整合時必須由登入模組在 JSP session 寫入 userId，或使用本套件 login.jsp 測試入口。
+ */
+Long sessionUserId(Object userId, Object uid, Object memberId) {
+  Object[] values = {userId, uid, memberId};
+  for (Object value : values) {
+    if (value instanceof Number) {
+      long number = ((Number) value).longValue();
+      if (number > 0) return Long.valueOf(number);
+    } else if (value instanceof String) {
+      try {
+        long number = Long.parseLong(((String) value).trim());
+        if (number > 0) return Long.valueOf(number);
+      } catch (NumberFormatException ignored) {
+      }
+    }
+  }
+  return null;
+}
+
+String esc(String value) {
+  if (value == null) return "";
+  return value.replace("&", "&amp;")
+      .replace("<", "&lt;")
+      .replace(">", "&gt;")
+      .replace("\"", "&quot;")
+      .replace("'", "&#39;");
+}
+
+String json(String value) {
+  if (value == null) return "\"\"";
+  StringBuilder out = new StringBuilder("\"");
+  for (int i = 0; i < value.length(); i++) {
+    char ch = value.charAt(i);
+    if (ch == '"' || ch == '\\') out.append('\\').append(ch);
+    else if (ch == '\b') out.append("\\b");
+    else if (ch == '\f') out.append("\\f");
+    else if (ch == '\n') out.append("\\n");
+    else if (ch == '\r') out.append("\\r");
+    else if (ch == '\t') out.append("\\t");
+    else if (ch < 32) out.append(String.format("\\u%04x", (int) ch));
+    else out.append(ch);
+  }
+  return out.append('"').toString();
+}
+
+String errorJson(String message, String code, String field) {
+  StringBuilder out = new StringBuilder();
+  out.append("{\"message\":").append(json(message));
+  out.append(",\"code\":").append(json(code));
+  if (field != null && !field.isEmpty()) out.append(",\"field\":").append(json(field));
+  return out.append('}').toString();
+}
+
+String selected(String current, String value) {
+  return value.equals(current) ? " selected" : "";
+}
+
+String categoryLabel(String category) {
+  if ("women".equals(category)) return "女裝";
+  if ("men".equals(category)) return "男裝";
+  if ("kids".equals(category)) return "童裝";
+  return category == null ? "" : category;
+}
+
+String conditionLabel(String condition) {
+  if ("new".equals(condition)) return "全新";
+  if ("good".equals(condition)) return "狀況良好";
+  if ("fair".equals(condition)) return "狀況尚可";
+  return condition == null ? "" : condition;
+}
+
+String statusLabel(String status) {
+  if ("pending".equals(status)) return "待審核";
+  if ("approved".equals(status)) return "已通過";
+  if ("rejected".equals(status)) return "已退回";
+  if ("on_sale".equals(status)) return "上架中";
+  if ("removed".equals(status)) return "已下架";
+  return status == null ? "" : status;
+}
+
+String likePattern(String keyword) {
+  String escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+  return "%" + escaped + "%";
+}
+
+String headerValue(String value) {
+  return value == null ? "" : value.trim();
+}
+
+String publicBaseUrl(String forwardedProto, String forwardedHost, String host,
+                     String scheme, String serverName, int serverPort, String contextPath) {
+  String proto = headerValue(forwardedProto).toLowerCase(Locale.ROOT);
+  if (proto.indexOf(',') >= 0) proto = proto.substring(0, proto.indexOf(',')).trim();
+  if (!"https".equals(proto) && !"http".equals(proto)) proto = scheme;
+  String publicHost = headerValue(forwardedHost);
+  if (publicHost.indexOf(',') >= 0) {
+    publicHost = publicHost.substring(0, publicHost.indexOf(',')).trim();
+  }
+  if (!publicHost.matches("[A-Za-z0-9.-]+(:[0-9]{1,5})?")) publicHost = headerValue(host);
+  if (!publicHost.matches("[A-Za-z0-9.-]+(:[0-9]{1,5})?")) {
+    publicHost = serverName + ((serverPort == 80 || serverPort == 443) ? "" : ":" + serverPort);
+  }
+  return proto + "://" + publicHost + (contextPath == null ? "" : contextPath);
+}
+
+String absoluteUrl(String path, String baseUrl) {
+  String value = trim(path);
+  if (value.isEmpty()) return "";
+  if (value.startsWith("https://") || value.startsWith("http://") || value.startsWith("data:")) {
+    return value;
+  }
+  if (value.startsWith("//")) return "https:" + value;
+  if (value.startsWith("/")) {
+    int schemeEnd = baseUrl.indexOf("://");
+    int pathStart = schemeEnd < 0 ? -1 : baseUrl.indexOf('/', schemeEnd + 3);
+    return (pathStart < 0 ? baseUrl : baseUrl.substring(0, pathStart)) + value;
+  }
+  return baseUrl + "/" + value;
+}
+
+String pageHead(String title) {
+  return "<!DOCTYPE html><html lang=\"zh-Hant\"><head><meta charset=\"UTF-8\">"
+      + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+      + "<title>" + esc(title) + "｜ReWear Lab</title>"
+      + "<style>"
+      + "body{font-family:system-ui,-apple-system,'Noto Sans TC',sans-serif;margin:0;background:#f6f3ef;color:#2b2622}"
+      + "header{background:#fff;border-bottom:1px solid #e5ddd3;padding:14px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}"
+      + "header a{color:#5b4a3f;text-decoration:none;font-weight:600}main{max-width:1080px;margin:24px auto;padding:0 16px 40px}"
+      + ".box{background:#fff;border:1px solid #e5ddd3;border-radius:14px;padding:18px;margin:16px 0}"
+      + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}"
+      + ".card{background:#fff;border:1px solid #e5ddd3;border-radius:14px;padding:14px}"
+      + "img{max-width:100%;border-radius:10px}.thumb{width:100%;height:220px;object-fit:cover;background:#eee}"
+      + "input,select,textarea{box-sizing:border-box;width:100%;padding:9px;margin:5px 0 12px;border:1px solid #cfc4b8;border-radius:8px;background:#fff}"
+      + ".filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}"
+      + "button,.button{display:inline-block;background:#6f8f7a;color:#fff;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;text-decoration:none;font-weight:700}"
+      + "button:disabled{background:#aaa;cursor:not-allowed}.ghost{background:#e9e1d8;color:#4a3f36}"
+      + ".message{background:#eef5ef;border:1px solid #bfd3c4;padding:10px;border-radius:10px}.error{background:#fff0f0;border-color:#e5b4b4}"
+      + ".meta{color:#756a60}.price{font-size:1.25rem;font-weight:800}"
+      + "</style></head><body>";
+}
+
+String navHtml(Long userId) {
+  StringBuilder out = new StringBuilder();
+  out.append("<header><a href=\"products.jsp\">ReWear Lab</a>");
+  out.append("<a href=\"products.jsp?category=women\">女裝</a>");
+  out.append("<a href=\"products.jsp?category=men\">男裝</a>");
+  out.append("<a href=\"products.jsp?category=kids\">童裝</a>");
+  out.append("<a href=\"sell.jsp\">我要賣</a>");
+  if (userId == null) out.append("<a href=\"login.jsp\">登入</a>");
+  else out.append("<a href=\"admin.jsp\">審核後台</a><a href=\"logout.jsp\">登出</a>");
+  return out.append("</header><main>").toString();
+}
+
+String pageFoot() {
+  return "</main></body></html>";
+}
+
+void loadProductImages(Connection c, List<ProductData> products) throws SQLException {
+  if (products.isEmpty()) return;
+  Map<Long, ProductData> byId = new HashMap<Long, ProductData>();
+  StringBuilder placeholders = new StringBuilder();
+  List<Object> args = new ArrayList<Object>();
+  for (ProductData product : products) {
+    byId.put(Long.valueOf(product.id), product);
+    if (placeholders.length() > 0) placeholders.append(',');
+    placeholders.append('?');
+    args.add(Long.valueOf(product.id));
+  }
+  String sql = "SELECT product_id, image_url FROM product_images WHERE product_id IN ("
+      + placeholders + ") ORDER BY product_id, sort_order, id";
+  try (PreparedStatement ps = q(c, sql, args.toArray()); ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) {
+      ProductData product = byId.get(Long.valueOf(rs.getLong("product_id")));
+      if (product != null) product.images.add(rs.getString("image_url"));
+    }
+  }
+}
+
+ProductData readProduct(ResultSet rs) throws SQLException {
+  ProductData product = new ProductData();
+  product.id = rs.getLong("id");
+  long sellerId = rs.getLong("seller_id");
+  product.sellerId = rs.wasNull() ? null : Long.valueOf(sellerId);
+  product.name = rs.getString("name");
+  product.price = rs.getInt("price");
+  product.category = rs.getString("category");
+  product.condition = rs.getString("condition_code");
+  product.size = rs.getString("size");
+  product.description = rs.getString("description");
+  product.sold = rs.getBoolean("sold");
+  product.status = rs.getString("status");
+  return product;
+}
+
+List<ProductData> queryProducts(Connection c, String keyword, String category, String condition,
+                                String size, Integer minPrice, Integer maxPrice, String sold,
+                                String sort, int limit, int offset, Long exclude) throws SQLException {
+  keyword = trim(keyword);
+  category = trim(category);
+  condition = trim(condition);
+  size = trim(size);
+  sold = trim(sold);
+  sort = trim(sort);
+  if (!category.isEmpty() && !category.matches("women|men|kids")) throw bad("category", "商品分類錯誤");
+  if (!condition.isEmpty() && !condition.matches("new|good|fair")) throw bad("condition", "衣況等級錯誤");
+  if (size.length() > 20) throw bad("size", "尺寸格式錯誤");
+  if (!sold.isEmpty() && !sold.matches("true|false")) throw bad("sold", "售出狀態格式錯誤");
+  if (minPrice != null && maxPrice != null && minPrice.intValue() > maxPrice.intValue()) {
+    throw bad("minPrice", "最低價格不可高於最高價格");
+  }
+
+  StringBuilder sql = new StringBuilder(
+      "SELECT p.id, p.seller_id, p.name, p.price, p.category, p.condition_code, p.size,"
+      + " p.description, p.sold, p.status FROM products p WHERE p.status='on_sale'");
+  List<Object> args = new ArrayList<Object>();
+  if (!keyword.isEmpty()) {
+    sql.append(" AND (p.name LIKE ? ESCAPE '\\\\' OR p.description LIKE ? ESCAPE '\\\\')");
+    args.add(likePattern(keyword));
+    args.add(likePattern(keyword));
+  }
+  if (!category.isEmpty()) { sql.append(" AND p.category=?"); args.add(category); }
+  if (!condition.isEmpty()) { sql.append(" AND p.condition_code=?"); args.add(condition); }
+  if (!size.isEmpty()) { sql.append(" AND p.size=?"); args.add(size); }
+  if (minPrice != null) { sql.append(" AND p.price>=?"); args.add(minPrice); }
+  if (maxPrice != null) { sql.append(" AND p.price<=?"); args.add(maxPrice); }
+  if ("true".equals(sold)) sql.append(" AND p.sold=TRUE");
+  if ("false".equals(sold)) sql.append(" AND p.sold=FALSE");
+  if (exclude != null) { sql.append(" AND p.id<>?"); args.add(exclude); }
+
+  if (sort.isEmpty() || "oldest".equals(sort)) sql.append(" ORDER BY p.id ASC");
+  else if ("newest".equals(sort)) sql.append(" ORDER BY p.created_at DESC, p.id DESC");
+  else if ("priceAsc".equals(sort)) sql.append(" ORDER BY p.price ASC, p.id ASC");
+  else if ("priceDesc".equals(sort)) sql.append(" ORDER BY p.price DESC, p.id ASC");
+  else throw bad("sort", "排序方式錯誤");
+
+  if (limit >= 0 || offset > 0) {
+    sql.append(" LIMIT ? OFFSET ?");
+    args.add(Integer.valueOf(limit >= 0 ? limit : 500));
+    args.add(Integer.valueOf(offset));
+  }
+
+  List<ProductData> products = new ArrayList<ProductData>();
+  try (PreparedStatement ps = q(c, sql.toString(), args.toArray()); ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) products.add(readProduct(rs));
+  }
+  loadProductImages(c, products);
+  return products;
+}
+
+ProductData queryProduct(Connection c, long id) throws SQLException {
+  ProductData product = null;
+  try (PreparedStatement ps = q(c,
+          "SELECT id, seller_id, name, price, category, condition_code, size, description, sold, status"
+          + " FROM products WHERE id=? AND status='on_sale'", Long.valueOf(id));
+       ResultSet rs = ps.executeQuery()) {
+    if (rs.next()) product = readProduct(rs);
+  }
+  if (product != null) {
+    List<ProductData> one = new ArrayList<ProductData>();
+    one.add(product);
+    loadProductImages(c, one);
+  }
+  return product;
+}
+
+String productJson(ProductData product, String baseUrl) {
+  StringJoiner images = new StringJoiner(",", "[", "]");
+  for (String image : product.images) images.add(json(absoluteUrl(image, baseUrl)));
+  return "{\"id\":" + product.id
+      + ",\"name\":" + json(product.name)
+      + ",\"price\":" + product.price
+      + ",\"category\":" + json(product.category)
+      + ",\"condition\":" + json(product.condition)
+      + ",\"size\":" + json(product.size)
+      + ",\"description\":" + json(product.description)
+      + ",\"images\":" + images.toString()
+      + ",\"sold\":" + product.sold + "}";
+}
+
+void loadApplicationImages(Connection c, List<ApplicationData> applications) throws SQLException {
+  if (applications.isEmpty()) return;
+  Map<Long, ApplicationData> byId = new HashMap<Long, ApplicationData>();
+  StringBuilder placeholders = new StringBuilder();
+  List<Object> args = new ArrayList<Object>();
+  for (ApplicationData application : applications) {
+    byId.put(Long.valueOf(application.id), application);
+    if (placeholders.length() > 0) placeholders.append(',');
+    placeholders.append('?');
+    args.add(Long.valueOf(application.id));
+  }
+  String sql = "SELECT application_id, image_url FROM seller_application_images"
+      + " WHERE application_id IN (" + placeholders + ") ORDER BY application_id, sort_order, id";
+  try (PreparedStatement ps = q(c, sql, args.toArray()); ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) {
+      ApplicationData application = byId.get(Long.valueOf(rs.getLong("application_id")));
+      if (application != null) application.images.add(rs.getString("image_url"));
+    }
+  }
+}
+
+ApplicationData readApplication(ResultSet rs) throws SQLException {
+  ApplicationData application = new ApplicationData();
+  application.id = rs.getLong("id");
+  application.userId = rs.getLong("user_id");
+  long productId = rs.getLong("product_id");
+  application.productId = rs.wasNull() ? null : Long.valueOf(productId);
+  application.sellerName = rs.getString("seller_name");
+  application.sellerEmail = rs.getString("seller_email");
+  application.name = rs.getString("name");
+  application.price = rs.getInt("price");
+  application.category = rs.getString("category");
+  application.condition = rs.getString("condition_code");
+  application.size = rs.getString("size");
+  application.description = rs.getString("description");
+  application.status = rs.getString("status");
+  application.reviewNote = rs.getString("review_note");
+  application.createdAt = rs.getTimestamp("created_at");
+  application.reviewedAt = rs.getTimestamp("reviewed_at");
+  return application;
+}
+
+String applicationSelectSql() {
+  return "SELECT a.id, a.user_id, a.product_id, u.name AS seller_name, u.email AS seller_email,"
+      + " a.name, a.price, a.category, a.condition_code, a.size, a.description, a.status,"
+      + " a.review_note, a.created_at, a.reviewed_at"
+      + " FROM seller_applications a JOIN users u ON u.id=a.user_id";
+}
+
+List<ApplicationData> queryApplications(Connection c, Long userId, Long applicationId,
+                                        boolean pendingOnly) throws SQLException {
+  StringBuilder sql = new StringBuilder(applicationSelectSql()).append(" WHERE 1=1");
+  List<Object> args = new ArrayList<Object>();
+  if (userId != null) { sql.append(" AND a.user_id=?"); args.add(userId); }
+  if (applicationId != null) { sql.append(" AND a.id=?"); args.add(applicationId); }
+  if (pendingOnly) sql.append(" AND a.status='pending'");
+  sql.append(pendingOnly ? " ORDER BY a.created_at ASC, a.id ASC"
+                         : " ORDER BY a.created_at DESC, a.id DESC");
+  List<ApplicationData> applications = new ArrayList<ApplicationData>();
+  try (PreparedStatement ps = q(c, sql.toString(), args.toArray()); ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) applications.add(readApplication(rs));
+  }
+  loadApplicationImages(c, applications);
+  return applications;
+}
+
+String applicationJson(ApplicationData application, String baseUrl) {
+  StringJoiner images = new StringJoiner(",", "[", "]");
+  for (String image : application.images) images.add(json(absoluteUrl(image, baseUrl)));
+  return "{\"id\":" + application.id
+      + ",\"productId\":" + (application.productId == null ? "null" : application.productId)
+      + ",\"name\":" + json(application.name)
+      + ",\"price\":" + application.price
+      + ",\"category\":" + json(application.category)
+      + ",\"condition\":" + json(application.condition)
+      + ",\"size\":" + json(application.size)
+      + ",\"description\":" + json(application.description)
+      + ",\"images\":" + images.toString()
+      + ",\"status\":" + json(application.status)
+      + ",\"note\":" + json(application.reviewNote)
+      + ",\"createdAt\":" + json(application.createdAt == null ? "" : String.valueOf(application.createdAt))
+      + ",\"reviewedAt\":" + json(application.reviewedAt == null ? "" : String.valueOf(application.reviewedAt))
+      + "}";
+}
+
+boolean userIsAdmin(Connection c, long userId) throws SQLException {
+  try (PreparedStatement ps = q(c, "SELECT is_admin FROM users WHERE id=?", Long.valueOf(userId));
+       ResultSet rs = ps.executeQuery()) {
+    return rs.next() && rs.getBoolean("is_admin");
+  }
+}
+
+String imageExtension(byte[] data) {
+  if (data.length >= 3
+      && (data[0] & 255) == 255 && (data[1] & 255) == 216 && (data[2] & 255) == 255) {
+    return ".jpg";
+  }
+  if (data.length >= 8
+      && (data[0] & 255) == 137 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G'
+      && data[4] == 13 && data[5] == 10 && data[6] == 26 && data[7] == 10) {
+    return ".png";
+  }
+  if (data.length >= 12
+      && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+      && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P') {
+    return ".webp";
+  }
+  if (data.length >= 6
+      && data[0] == 'G' && data[1] == 'I' && data[2] == 'F' && data[3] == '8'
+      && (data[4] == '7' || data[4] == '9') && data[5] == 'a') {
+    return ".gif";
+  }
+  return null;
+}
+
+int indexOfBytes(byte[] data, byte[] needle, int from) {
+  outer:
+  for (int i = Math.max(0, from); i <= data.length - needle.length; i++) {
+    for (int j = 0; j < needle.length; j++) {
+      if (data[i + j] != needle[j]) continue outer;
+    }
+    return i;
+  }
+  return -1;
+}
+
+String dispositionValue(String disposition, String key) {
+  Matcher matcher = Pattern.compile("(?:^|;)\\s*" + key + "=\"([^\"]*)\"").matcher(disposition);
+  return matcher.find() ? matcher.group(1) : null;
+}
+
+/* 回傳每段 Object[] {欄位名稱, 檔案名稱或 null, byte[] 內容}。 */
+List<Object[]> parseMultipart(byte[] body, String boundary) {
+  byte[] delimiter = ("--" + boundary).getBytes(StandardCharsets.UTF_8);
+  byte[] headerEnd = "\r\n\r\n".getBytes(StandardCharsets.UTF_8);
+  byte[] nextDelimiter = ("\r\n--" + boundary).getBytes(StandardCharsets.UTF_8);
+  List<Object[]> parts = new ArrayList<Object[]>();
+  int cursor = indexOfBytes(body, delimiter, 0);
+  if (cursor < 0) throw bad("photos", "上傳格式錯誤，請重新選擇照片");
+
+  while (true) {
+    int partStart = cursor + delimiter.length;
+    if (partStart + 1 < body.length && body[partStart] == '-' && body[partStart + 1] == '-') break;
+    if (partStart + 1 < body.length && body[partStart] == '\r' && body[partStart + 1] == '\n') {
+      partStart += 2;
+    } else {
+      throw bad("photos", "上傳格式錯誤，請重新選擇照片");
+    }
+    int headersEnd = indexOfBytes(body, headerEnd, partStart);
+    if (headersEnd < 0) throw bad("photos", "上傳格式錯誤，請重新選擇照片");
+    String headers = new String(body, partStart, headersEnd - partStart, StandardCharsets.UTF_8);
+    int contentStart = headersEnd + headerEnd.length;
+    int contentEnd = indexOfBytes(body, nextDelimiter, contentStart);
+    if (contentEnd < 0) throw bad("photos", "上傳格式錯誤，請重新選擇照片");
+
+    String disposition = "";
+    for (String line : headers.split("\r\n")) {
+      if (line.toLowerCase(Locale.ROOT).startsWith("content-disposition:")) {
+        disposition = line.substring(line.indexOf(':') + 1).trim();
+      }
+    }
+    String name = dispositionValue(disposition, "name");
+    String fileName = dispositionValue(disposition, "filename");
+    if (name != null) {
+      parts.add(new Object[] {name, fileName, Arrays.copyOfRange(body, contentStart, contentEnd)});
+    }
+    cursor = contentEnd + 2;
+  }
+  return parts;
+}
+
+List<Object[]> readMultipart(InputStream in, String contentType) throws Exception {
+  String type = trim(contentType);
+  String boundary = null;
+  for (String part : type.split(";")) {
+    String item = part.trim();
+    if (item.startsWith("boundary=")) {
+      boundary = item.substring("boundary=".length()).trim();
+      if (boundary.length() >= 2 && boundary.startsWith("\"") && boundary.endsWith("\"")) {
+        boundary = boundary.substring(1, boundary.length() - 1);
+      }
+    }
+  }
+  if (!type.toLowerCase(Locale.ROOT).startsWith("multipart/form-data")
+      || boundary == null || boundary.isEmpty()) {
+    throw bad("photos", "請上傳商品圖片");
+  }
+  final int maxBodyBytes = 28 * 1024 * 1024;
+  ByteArrayOutputStream bodyOut = new ByteArrayOutputStream();
+  byte[] buffer = new byte[8192];
+  int total = 0;
+  for (int n; (n = in.read(buffer)) > 0;) {
+    total += n;
+    if (total > maxBodyBytes) throw bad("photos", "圖片總大小過大，請壓縮後再上傳");
+    bodyOut.write(buffer, 0, n);
+  }
+  return parseMultipart(bodyOut.toByteArray(), boundary);
+}
+
+void collectSellForm(List<Object[]> parts, Map<String, String> fields, List<byte[]> photos) {
+  for (Object[] part : parts) {
+    String fieldName = (String) part[0];
+    String fileName = (String) part[1];
+    byte[] data = (byte[]) part[2];
+    if ("photos".equals(fieldName) && fileName != null && !fileName.trim().isEmpty()) {
+      if (data.length > 0) photos.add(data);
+    } else if (fileName == null && !fields.containsKey(fieldName)) {
+      fields.put(fieldName, new String(data, StandardCharsets.UTF_8).trim());
+    }
+  }
+}
+
+long submitApplication(Connection c, long userId, Map<String, String> fields,
+                       List<byte[]> photos, File uploadDir) throws Exception {
+  String name = trim(fields.get("name"));
+  String priceText = trim(fields.get("price"));
+  String category = trim(fields.get("category"));
+  String condition = trim(fields.get("condition"));
+  String size = trim(fields.get("size"));
+  String description = trim(fields.get("description"));
+
+  if (photos.isEmpty() || photos.size() > 5) throw bad("photos", "請上傳 1～5 張商品圖片");
+  for (byte[] photo : photos) {
+    if (photo.length > 5 * 1024 * 1024) throw bad("photos", "每張圖片不可超過 5MB");
+    if (imageExtension(photo) == null) throw bad("photos", "圖片格式僅支援 JPG、PNG、WebP 或 GIF");
+  }
+  if (name.isEmpty() || name.length() > 120) throw bad("name", "請填寫商品名稱");
+  if (!priceText.matches("[1-9]\\d{0,6}")) throw bad("price", "請填寫正確的期望回收估價");
+  if (!category.matches("women|men|kids")) throw bad("category", "商品分類錯誤");
+  if (!condition.matches("new|good|fair")) throw bad("condition", "衣況等級錯誤");
+  if (size.length() > 20) throw bad("size", "尺寸格式錯誤");
+  if (description.isEmpty() || description.length() > 5000) throw bad("description", "請填寫商品說明");
+  if (!uploadDir.exists() && !uploadDir.mkdirs()) {
+    throw new IllegalStateException("無法建立圖片上傳目錄");
+  }
+
+  List<File> savedFiles = new ArrayList<File>();
+  List<String> imagePaths = new ArrayList<String>();
+  boolean oldAutoCommit = c.getAutoCommit();
+  c.setAutoCommit(false);
+  try {
+    for (byte[] photo : photos) {
+      String fileName = UUID.randomUUID().toString() + imageExtension(photo);
+      File target = new File(uploadDir, fileName);
+      Files.write(target.toPath(), photo);
+      savedFiles.add(target);
+      imagePaths.add("images/upload/" + fileName);
+    }
+    long applicationId;
+    try (PreparedStatement ps = q(c,
+            "INSERT INTO seller_applications"
+            + "(user_id, name, price, category, condition_code, size, description, status)"
+            + " VALUES(?,?,?,?,?,?,?,'pending')",
+            Long.valueOf(userId), name, Integer.valueOf(priceText), category, condition, size,
+            description)) {
+      ps.executeUpdate();
+      try (ResultSet keys = ps.getGeneratedKeys()) {
+        if (!keys.next()) throw new SQLException("無法取得上架申請編號");
+        applicationId = keys.getLong(1);
+      }
+    }
+    for (int i = 0; i < imagePaths.size(); i++) {
+      try (PreparedStatement ps = q(c,
+              "INSERT INTO seller_application_images(application_id, image_url, sort_order)"
+              + " VALUES(?,?,?)",
+              Long.valueOf(applicationId), imagePaths.get(i), Integer.valueOf(i))) {
+        ps.executeUpdate();
+      }
+    }
+    c.commit();
+    return applicationId;
+  } catch (Exception e) {
+    try { c.rollback(); } catch (Exception ignored) { }
+    for (File file : savedFiles) {
+      try { Files.deleteIfExists(file.toPath()); } catch (Exception ignored) { }
+    }
+    throw e;
+  } finally {
+    c.setAutoCommit(oldAutoCommit);
+  }
+}
+
+long approveApplication(Connection c, long applicationId, String size, String note) throws Exception {
+  size = trim(size);
+  note = trim(note);
+  if (size.length() > 20) throw bad("size", "尺寸格式錯誤");
+  if (note.length() > 500) throw bad("note", "審核備註過長");
+  boolean oldAutoCommit = c.getAutoCommit();
+  c.setAutoCommit(false);
+  try {
+    ApplicationData application = null;
+    try (PreparedStatement ps = q(c,
+            "SELECT a.id, a.user_id, a.product_id, u.name AS seller_name, u.email AS seller_email,"
+            + " a.name, a.price, a.category, a.condition_code, a.size, a.description, a.status,"
+            + " a.review_note, a.created_at, a.reviewed_at"
+            + " FROM seller_applications a JOIN users u ON u.id=a.user_id"
+            + " WHERE a.id=? FOR UPDATE", Long.valueOf(applicationId));
+         ResultSet rs = ps.executeQuery()) {
+      if (rs.next()) application = readApplication(rs);
+    }
+    if (application == null) throw fail(404, "NOT_FOUND", "", "找不到這筆上架申請");
+    if (!"pending".equals(application.status)) throw bad("status", "這筆申請已經審核過了");
+    if (size.isEmpty()) size = trim(application.size);
+    if (size.isEmpty()) size = "F";
+
+    long productId;
+    try (PreparedStatement ps = q(c,
+            "INSERT INTO products"
+            + "(seller_id, name, price, category, condition_code, size, description, sold, status)"
+            + " VALUES(?,?,?,?,?,?,?,FALSE,'on_sale')",
+            Long.valueOf(application.userId), application.name, Integer.valueOf(application.price),
+            application.category, application.condition, size, application.description)) {
+      ps.executeUpdate();
+      try (ResultSet keys = ps.getGeneratedKeys()) {
+        if (!keys.next()) throw new SQLException("無法取得新商品編號");
+        productId = keys.getLong(1);
+      }
+    }
+    try (PreparedStatement ps = q(c,
+            "INSERT INTO product_images(product_id, image_url, sort_order)"
+            + " SELECT ?, image_url, sort_order FROM seller_application_images"
+            + " WHERE application_id=? ORDER BY sort_order, id",
+            Long.valueOf(productId), Long.valueOf(applicationId))) {
+      ps.executeUpdate();
+    }
+    try (PreparedStatement ps = q(c,
+            "UPDATE seller_applications SET product_id=?, size=?, status='approved',"
+            + " review_note=?, reviewed_at=NOW() WHERE id=? AND status='pending'",
+            Long.valueOf(productId), size, note,
+            Long.valueOf(applicationId))) {
+      if (ps.executeUpdate() != 1) throw new SQLException("更新審核狀態失敗");
+    }
+    c.commit();
+    return productId;
+  } catch (Exception e) {
+    try { c.rollback(); } catch (Exception ignored) { }
+    throw e;
+  } finally {
+    c.setAutoCommit(oldAutoCommit);
+  }
+}
+
+void rejectApplication(Connection c, long applicationId, String note) throws Exception {
+  note = trim(note);
+  if (note.length() > 500) throw bad("note", "審核備註過長");
+  boolean oldAutoCommit = c.getAutoCommit();
+  c.setAutoCommit(false);
+  try {
+    int updated;
+    try (PreparedStatement ps = q(c,
+            "UPDATE seller_applications SET status='rejected', review_note=?, reviewed_at=NOW()"
+            + " WHERE id=? AND status='pending'",
+            note, Long.valueOf(applicationId))) {
+      updated = ps.executeUpdate();
+    }
+    if (updated != 1) throw bad("status", "找不到待審核申請，或這筆申請已經審核過了");
+    c.commit();
+  } catch (Exception e) {
+    try { c.rollback(); } catch (Exception ignored) { }
+    throw e;
+  } finally {
+    c.setAutoCommit(oldAutoCommit);
+  }
+}
+%>
