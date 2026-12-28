@@ -1,0 +1,334 @@
+<%--
+  模組 C 共用函式與頁面樣式（純 JDK，相容 Tomcat 10.1 / Tomcat 9，不含 javax.servlet 或 jakarta.servlet 匯入）
+--%>
+<%@ page pageEncoding="UTF-8" import="java.sql.*,java.util.*,java.text.*,java.net.URLEncoder,java.math.BigInteger" %>
+<%!
+final String C_LOGIN_URL    = "../backend-b/login.jsp";
+final String C_PRODUCTS_URL = "../backend-b/products.jsp";
+final String C_PRODUCT_URL  = "../backend-b/product.jsp?id=";
+final String C_HOME_URL     = "../index.html";
+
+String cEscHtml(String s) {
+  if (s == null) return "";
+  StringBuilder sb = new StringBuilder(s.length() + 16);
+  for (int i = 0; i < s.length(); i++) {
+    char c = s.charAt(i);
+    switch (c) {
+      case '&': sb.append("&amp;"); break;
+      case '<': sb.append("&lt;"); break;
+      case '>': sb.append("&gt;"); break;
+      case '"': sb.append("&quot;"); break;
+      case '\'': sb.append("&#39;"); break;
+      default: sb.append(c);
+    }
+  }
+  return sb.toString();
+}
+
+String cEscJson(String s) {
+  if (s == null) return "";
+  StringBuilder sb = new StringBuilder(s.length() + 16);
+  for (int i = 0; i < s.length(); i++) {
+    char c = s.charAt(i);
+    switch (c) {
+      case '\\': sb.append("\\\\"); break;
+      case '"': sb.append("\\\""); break;
+      case '\b': sb.append("\\b"); break;
+      case '\f': sb.append("\\f"); break;
+      case '\n': sb.append("\\n"); break;
+      case '\r': sb.append("\\r"); break;
+      case '\t': sb.append("\\t"); break;
+      default:
+        if (c < 0x20) {
+          sb.append(String.format("\\u%04x", (int) c));
+        } else {
+          sb.append(c);
+        }
+    }
+  }
+  return sb.toString();
+}
+
+String cUrlEnc(String s) {
+  if (s == null) return "";
+  try {
+    return URLEncoder.encode(s, "UTF-8");
+  } catch (Exception e) {
+    return "";
+  }
+}
+
+Long cParseLong(String s) {
+  if (s == null) return null;
+  s = s.trim();
+  if (s.isEmpty()) return null;
+  try {
+    return Long.valueOf(Long.parseLong(s));
+  } catch (Exception e) {
+    return null;
+  }
+}
+
+Long cExtractUserId(Object attr) {
+  if (attr == null) return null;
+  if (attr instanceof Number) {
+    long v = ((Number) attr).longValue();
+    return v > 0 ? Long.valueOf(v) : null;
+  }
+  if (attr instanceof String) {
+    Long v = cParseLong((String) attr);
+    return (v != null && v.longValue() > 0) ? v : null;
+  }
+  return null;
+}
+
+String cSafeRedirectPath(String target, String fallback) {
+  if (target == null) return fallback;
+  String t = target.trim();
+  if (t.isEmpty()) return fallback;
+  if (t.contains("\r") || t.contains("\n") || t.contains("\\")) return fallback;
+  if (t.startsWith("//") || t.startsWith("http://") || t.startsWith("https://") || t.toLowerCase(Locale.ROOT).startsWith("javascript:")) {
+    return fallback;
+  }
+  int colon = t.indexOf(':');
+  int slash = t.indexOf('/');
+  if (colon >= 0 && (slash < 0 || colon < slash)) return fallback;
+  return t;
+}
+
+String cResolveImgUrl(String url) {
+  if (url == null || url.trim().isEmpty()) return "";
+  String u = url.trim();
+  if (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/") || u.startsWith("../")) {
+    return u;
+  }
+  return "../" + u;
+}
+
+String cFormatMoney(int amount) {
+  return String.format(Locale.US, "NT$ %,d", amount);
+}
+
+String cFormatTime(Timestamp ts) {
+  if (ts == null) return "";
+  SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+  sdf.setTimeZone(TimeZone.getTimeZone("Asia/Taipei"));
+  return sdf.format(ts);
+}
+
+String cCategoryLabel(String code) {
+  if ("women".equals(code)) return "女裝";
+  if ("men".equals(code)) return "男裝";
+  if ("kids".equals(code)) return "童裝";
+  return code == null ? "" : code;
+}
+
+String cConditionLabel(String code) {
+  if ("new".equals(code)) return "全新";
+  if ("good".equals(code)) return "良好";
+  if ("fair".equals(code)) return "普通";
+  return code == null ? "" : code;
+}
+
+String cShippingLabel(String code) {
+  if ("home".equals(code)) return "宅配到府";
+  if ("store".equals(code)) return "超商取貨";
+  return code == null ? "" : code;
+}
+
+String cStatusLabel(String code) {
+  if ("placed".equals(code)) return "已下單／待出貨";
+  if ("shipped".equals(code)) return "已出貨";
+  if ("delivered".equals(code)) return "已送達";
+  if ("cancelled".equals(code)) return "已取消";
+  return code == null ? "" : code;
+}
+
+String cTagLabel(String code) {
+  if ("match".equals(code)) return "符合描述";
+  if ("fit".equals(code)) return "版型合身";
+  if ("clean".equals(code)) return "乾淨整潔";
+  if ("fast".equals(code)) return "出貨快速";
+  if ("value".equals(code)) return "高性價比";
+  if ("pack".equals(code)) return "包裝仔細";
+  return code == null ? "" : code;
+}
+
+String cMaskName(String name) {
+  if (name == null || name.trim().isEmpty()) return "匿名買家";
+  String n = name.trim();
+  if (n.length() == 1) return n + "*";
+  if (n.length() == 2) return n.substring(0, 1) + "*";
+  return n.substring(0, 1) + "*" + n.substring(n.length() - 1);
+}
+
+String cBuildTagsJson(String[] rawTags) {
+  if (rawTags == null || rawTags.length == 0) return null;
+  LinkedHashSet<String> set = new LinkedHashSet<String>();
+  for (String t : rawTags) {
+    if (t == null) continue;
+    // 支援單一欄位傳入逗號分隔字串，如 "match,fit"
+    String[] parts = t.split(",");
+    for (String p : parts) {
+      String clean = p.trim();
+      if (!clean.isEmpty() && clean.length() <= 30) set.add(clean);
+    }
+  }
+  if (set.isEmpty()) return null;
+  StringBuilder sb = new StringBuilder("[");
+  boolean first = true;
+  for (String tag : set) {
+    if (!first) sb.append(",");
+    sb.append("\"").append(cEscJson(tag)).append("\"");
+    first = false;
+  }
+  sb.append("]");
+  return sb.toString();
+}
+
+List<String> cParseJsonTags(String json) {
+  List<String> out = new ArrayList<String>();
+  if (json == null) return out;
+  String s = json.trim();
+  if (s.length() < 2 || s.charAt(0) != '[') return out;
+  boolean inStr = false;
+  boolean esc = false;
+  StringBuilder cur = new StringBuilder();
+  for (int i = 1; i < s.length(); i++) {
+    char c = s.charAt(i);
+    if (!inStr) {
+      if (c == '"') {
+        inStr = true;
+        cur.setLength(0);
+      } else if (c == ']') {
+        break;
+      }
+    } else {
+      if (esc) {
+        cur.append(c);
+        esc = false;
+      } else if (c == '\\') {
+        esc = true;
+      } else if (c == '"') {
+        inStr = false;
+        String val = cur.toString().trim();
+        if (!val.isEmpty()) out.add(val);
+      } else {
+        cur.append(c);
+      }
+    }
+  }
+  return out;
+}
+
+String cGenerateOrderId(Connection conn) throws SQLException {
+  SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
+  sdf.setTimeZone(TimeZone.getTimeZone("Asia/Taipei"));
+  String day = sdf.format(new Date());
+  String prefix = "RW" + day;
+  int nextSeq = 1;
+  PreparedStatement ps = null;
+  ResultSet rs = null;
+  try {
+    ps = conn.prepareStatement(
+      "SELECT id FROM orders WHERE id LIKE ? ORDER BY LENGTH(id) DESC, id DESC LIMIT 1 FOR UPDATE"
+    );
+    ps.setString(1, prefix + "%");
+    rs = ps.executeQuery();
+    if (rs.next()) {
+      String lastId = rs.getString(1);
+      if (lastId != null && lastId.length() > prefix.length()) {
+        try {
+          nextSeq = Integer.parseInt(lastId.substring(prefix.length())) + 1;
+        } catch (Exception ignore) { }
+      }
+    }
+  } finally {
+    if (rs != null) try { rs.close(); } catch (Exception ignore) { }
+    if (ps != null) try { ps.close(); } catch (Exception ignore) { }
+  }
+  return prefix + String.format(Locale.US, "%04d", nextSeq);
+}
+
+boolean cIsValidTransition(String from, String to) {
+  if ("placed".equals(from)) return "shipped".equals(to) || "cancelled".equals(to);
+  if ("shipped".equals(from)) return "delivered".equals(to);
+  return false;
+}
+
+String cStarsText(Integer stars) {
+  if (stars == null) return "未評星等";
+  int s = stars.intValue();
+  if (s < 1) s = 1;
+  if (s > 5) s = 5;
+  StringBuilder sb = new StringBuilder();
+  for (int i = 1; i <= 5; i++) sb.append(i <= s ? "★" : "☆");
+  return sb.toString();
+}
+
+String cPageStyles() {
+  return "<style>"
+    + ":root{--bg:#f7f5f0;--card:#fff;--ink:#222823;--muted:#687066;--line:#e3dfd5;--brand:#2f5d50;--brand-dark:#23473d;--accent:#b86b43;--danger:#b33a3a;--ok:#2f6f44;}"
+    + "*{box-sizing:border-box;}"
+    + "body{margin:0;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;}"
+    + "a{color:var(--brand);text-decoration:none;}a:hover{text-decoration:underline;}"
+    + ".topbar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;}"
+    + ".topbar-in{max-width:1040px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}"
+    + ".brand{font-size:18px;font-weight:700;color:var(--brand);}"
+    + ".nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;}"
+    + ".wrap{max-width:1040px;margin:28px auto;padding:0 20px 60px;}"
+    + "h1{font-size:24px;margin:0 0 18px;}"
+    + "h2{font-size:18px;margin:0 0 12px;}"
+    + ".card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;}"
+    + ".notice{padding:12px 16px;border-radius:8px;margin-bottom:18px;font-size:14px;border:1px solid var(--line);background:#eef5f2;color:var(--brand-dark);}"
+    + ".notice.err{background:#fdf0f0;border-color:#efcaca;color:var(--danger);}"
+    + ".notice.warn{background:#fcf6ea;border-color:#edd9b0;color:#855c18;}"
+    + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}"
+    + ".item-img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;background:#eceae4;display:block;}"
+    + ".thumb{width:76px;height:76px;object-fit:cover;border-radius:8px;background:#eceae4;flex-shrink:0;}"
+    + ".thumb-empty{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;}"
+    + ".badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:#eef0ec;color:var(--ink);margin-right:4px;}"
+    + ".badge.sold{background:#f3e2e2;color:var(--danger);}"
+    + ".badge.ok{background:#e5f2e8;color:var(--ok);}"
+    + ".badge.ship{background:#e6f0f8;color:#1e5685;}"
+    + ".badge.wait{background:#f9f0dc;color:#8a5d11;}"
+    + ".price{font-weight:700;color:var(--accent);font-size:17px;}"
+    + ".btn{display:inline-block;border:1px solid var(--brand);background:var(--brand);color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer;text-decoration:none;}"
+    + ".btn:hover{background:var(--brand-dark);text-decoration:none;}"
+    + ".btn.ghost{background:#fff;color:var(--brand);}"
+    + ".btn.ghost:hover{background:#f0f5f3;}"
+    + ".btn.danger{background:#fff;color:var(--danger);border-color:#d8a3a3;}"
+    + ".btn.danger:hover{background:#fdf0f0;}"
+    + ".btn.sm{padding:5px 10px;font-size:13px;}"
+    + ".row{display:flex;gap:14px;align-items:flex-start;}"
+    + ".row-between{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}"
+    + ".muted{color:var(--muted);font-size:13px;}"
+    + ".field{margin-bottom:14px;}"
+    + ".field label{display:block;font-weight:600;margin-bottom:6px;font-size:14px;}"
+    + ".input,.select,.textarea{width:100%;padding:9px 11px;border:1px solid #cfc9bc;border-radius:8px;font-size:14px;font-family:inherit;}"
+    + ".textarea{min-height:80px;resize:vertical;}"
+    + ".steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;}"
+    + ".step{padding:8px 10px;border-radius:8px;text-align:center;font-size:13px;background:#f0eee9;color:var(--muted);}"
+    + ".step.active{background:var(--brand);color:#fff;font-weight:600;}"
+    + ".step.done{background:#dcebe5;color:var(--brand-dark);}"
+    + ".tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}"
+    + ".tag-opt{display:inline-flex;align-items:center;gap:4px;font-size:13px;background:#f4f2ec;padding:4px 10px;border-radius:999px;cursor:pointer;}"
+    + ".stars{color:#d98b1e;letter-spacing:1px;font-size:15px;}"
+    + ".pre-box{white-space:pre-wrap;background:#faf9f6;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13px;font-family:ui-monospace,Consolas,monospace;}"
+    + ".line-item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);}"
+    + ".line-item:last-child{border-bottom:none;}"
+    + ".empty{text-align:center;padding:36px 16px;color:var(--muted);}"
+    + "</style>";
+}
+
+String cNavBar(String active) {
+  return "<header class=\"topbar\"><div class=\"topbar-in\">"
+    + "<a class=\"brand\" href=\"" + cEscHtml(C_HOME_URL) + "\">續衣所 ReWear Lab</a>"
+    + "<nav class=\"nav\">"
+    + "<a href=\"" + cEscHtml(C_PRODUCTS_URL) + "\">逛商品</a>"
+    + "<a href=\"favorites.jsp\" style=\"" + ("favorites".equals(active) ? "font-weight:700;" : "") + "\">我的收藏</a>"
+    + "<a href=\"checkout.jsp\" style=\"" + ("checkout".equals(active) ? "font-weight:700;" : "") + "\">結帳</a>"
+    + "<a href=\"orders.jsp\" style=\"" + ("orders".equals(active) ? "font-weight:700;" : "") + "\">我的訂單</a>"
+    + "</nav></div></header>";
+}
+%>

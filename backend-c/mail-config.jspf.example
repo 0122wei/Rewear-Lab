@@ -1,0 +1,165 @@
+<%--
+  使用方式：
+  1. 若要實際寄送 Gmail 訂單確認信，把本檔複製成 WEB-INF/mail-config.jspf（勿上傳 GitHub）。
+  2. 優先使用環境變數 REWEAR_SMTP_HOST / REWEAR_SMTP_PORT / REWEAR_SMTP_USER /
+     REWEAR_SMTP_PASS / REWEAR_MAIL_FROM_NAME，或僅在本機填入 Gmail 帳號與 16 碼應用程式密碼。
+  3. 若未建立 mail-config.jspf 或仍為 CHANGE_ME，order_create.jsp 不會失敗，
+     會自動改為顯示確認信內容預覽。
+  4. 本檔僅使用 JDK 內建 SSLSocket，不需要任何第三方 .jar。
+  本範例不含任何真實帳號與密碼。
+--%>
+<%@ page pageEncoding="UTF-8" import="java.io.*,java.net.*,java.nio.charset.StandardCharsets,java.text.SimpleDateFormat,java.util.*,javax.net.ssl.*" %>
+<%!
+final String REWEAR_SMTP_HOST_PLACEHOLDER = "smtp.gmail.com";
+final String REWEAR_SMTP_PORT_PLACEHOLDER = "465";
+final String REWEAR_SMTP_USER_PLACEHOLDER = "CHANGE_ME@gmail.com";
+final String REWEAR_SMTP_PASS_PLACEHOLDER = "CHANGE_ME_16_APP_PASSWORD";
+final String REWEAR_MAIL_FROM_NAME_PLACEHOLDER = "續衣所 ReWear Lab";
+
+boolean cIsMailConfigured() {
+  String user = rewearEnv("REWEAR_SMTP_USER", REWEAR_SMTP_USER_PLACEHOLDER);
+  String pass = rewearEnv("REWEAR_SMTP_PASS", REWEAR_SMTP_PASS_PLACEHOLDER);
+  if (user == null || pass == null) return false;
+  user = user.trim();
+  pass = pass.trim();
+  if (user.isEmpty() || pass.isEmpty()) return false;
+  if (user.startsWith("CHANGE_ME") || pass.startsWith("CHANGE_ME")) return false;
+  return true;
+}
+
+String cReadSmtpResponse(BufferedReader reader) throws IOException {
+  StringBuilder sb = new StringBuilder();
+  String line;
+  while ((line = reader.readLine()) != null) {
+    sb.append(line).append("\n");
+    if (line.length() >= 4 && line.charAt(3) == ' ') break;
+    if (line.length() == 3) break;
+  }
+  return sb.toString();
+}
+
+int cSmtpCode(String resp) {
+  if (resp == null || resp.length() < 3) return -1;
+  try {
+    return Integer.parseInt(resp.substring(0, 3));
+  } catch (Exception e) {
+    return -1;
+  }
+}
+
+void cWriteSmtpLine(OutputStream out, String line) throws IOException {
+  out.write((line + "\r\n").getBytes(StandardCharsets.UTF_8));
+  out.flush();
+}
+
+String cMimeBase64Word(String text) {
+  String b64 = Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8));
+  return "=?UTF-8?B?" + b64 + "?=";
+}
+
+String cBase64Wrap76(byte[] data) {
+  return Base64.getMimeEncoder(76, new byte[]{'\r', '\n'}).encodeToString(data);
+}
+
+Map<String, String> cSendOrderEmail(String toEmail, String subject, String body) {
+  Map<String, String> result = new HashMap<String, String>();
+  result.put("sent", "false");
+  result.put("mode", "preview");
+
+  if (toEmail == null || !toEmail.contains("@")) {
+    result.put("message", "收件人 Email 格式無效，改顯示確認信預覽。");
+    return result;
+  }
+
+  if (!cIsMailConfigured()) {
+    result.put("message", "尚未設定 Gmail 應用程式密碼（WEB-INF/mail-config.jspf 或環境變數），已改為顯示確認信預覽。");
+    return result;
+  }
+
+  String host = rewearEnv("REWEAR_SMTP_HOST", REWEAR_SMTP_HOST_PLACEHOLDER);
+  int port = 465;
+  try {
+    port = Integer.parseInt(rewearEnv("REWEAR_SMTP_PORT", REWEAR_SMTP_PORT_PLACEHOLDER));
+  } catch (Exception ignore) { }
+  String user = rewearEnv("REWEAR_SMTP_USER", REWEAR_SMTP_USER_PLACEHOLDER);
+  String pass = rewearEnv("REWEAR_SMTP_PASS", REWEAR_SMTP_PASS_PLACEHOLDER).replaceAll("\\s+", "");
+  String fromName = rewearEnv("REWEAR_MAIL_FROM_NAME", REWEAR_MAIL_FROM_NAME_PLACEHOLDER);
+
+  Socket rawSocket = null;
+  SSLSocket sslSocket = null;
+  try {
+    rawSocket = new Socket();
+    rawSocket.connect(new InetSocketAddress(host, port), 10000);
+    rawSocket.setSoTimeout(10000);
+
+    SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+    sslSocket = (SSLSocket) factory.createSocket(rawSocket, host, port, true);
+    sslSocket.setSoTimeout(10000);
+    sslSocket.startHandshake();
+
+    BufferedReader reader = new BufferedReader(new InputStreamReader(sslSocket.getInputStream(), StandardCharsets.UTF_8));
+    OutputStream out = sslSocket.getOutputStream();
+
+    String resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 220) throw new IOException("SMTP greeting failed: " + resp.trim());
+
+    cWriteSmtpLine(out, "EHLO localhost");
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 250) throw new IOException("EHLO failed: " + resp.trim());
+
+    cWriteSmtpLine(out, "AUTH LOGIN");
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 334) throw new IOException("AUTH LOGIN failed: " + resp.trim());
+
+    cWriteSmtpLine(out, Base64.getEncoder().encodeToString(user.getBytes(StandardCharsets.UTF_8)));
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 334) throw new IOException("SMTP user rejected: " + resp.trim());
+
+    cWriteSmtpLine(out, Base64.getEncoder().encodeToString(pass.getBytes(StandardCharsets.UTF_8)));
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 235) throw new IOException("SMTP auth failed: " + resp.trim());
+
+    cWriteSmtpLine(out, "MAIL FROM:<" + user + ">");
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 250) throw new IOException("MAIL FROM failed: " + resp.trim());
+
+    cWriteSmtpLine(out, "RCPT TO:<" + toEmail.trim() + ">");
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 250 && cSmtpCode(resp) != 251) throw new IOException("RCPT TO failed: " + resp.trim());
+
+    cWriteSmtpLine(out, "DATA");
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 354) throw new IOException("DATA failed: " + resp.trim());
+
+    SimpleDateFormat rfc2822 = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
+    rfc2822.setTimeZone(TimeZone.getTimeZone("Asia/Taipei"));
+
+    StringBuilder msg = new StringBuilder();
+    msg.append("From: ").append(cMimeBase64Word(fromName)).append(" <").append(user).append(">\r\n");
+    msg.append("To: <").append(toEmail.trim()).append(">\r\n");
+    msg.append("Subject: ").append(cMimeBase64Word(subject)).append("\r\n");
+    msg.append("Date: ").append(rfc2822.format(new Date())).append("\r\n");
+    msg.append("MIME-Version: 1.0\r\n");
+    msg.append("Content-Type: text/plain; charset=UTF-8\r\n");
+    msg.append("Content-Transfer-Encoding: base64\r\n");
+    msg.append("\r\n");
+    msg.append(cBase64Wrap76(body.getBytes(StandardCharsets.UTF_8))).append("\r\n");
+    msg.append(".");
+
+    cWriteSmtpLine(out, msg.toString());
+    resp = cReadSmtpResponse(reader);
+    if (cSmtpCode(resp) != 250) throw new IOException("Message send failed: " + resp.trim());
+
+    cWriteSmtpLine(out, "QUIT");
+    result.put("sent", "true");
+    result.put("mode", "smtp");
+    result.put("message", "已成功寄出訂單確認信至 " + toEmail.trim());
+  } catch (Exception e) {
+    result.put("message", "寄信失敗（已改顯示預覽，訂單仍已成立）：" + e.getMessage());
+  } finally {
+    try { if (sslSocket != null) sslSocket.close(); } catch (Exception ignore) { }
+    try { if (rawSocket != null) rawSocket.close(); } catch (Exception ignore) { }
+  }
+  return result;
+}
+%>
