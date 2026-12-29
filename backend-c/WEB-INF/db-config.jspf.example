@@ -9,7 +9,7 @@
 <%@ page pageEncoding="UTF-8" import="java.sql.*" %>
 <%!
 final String REWEAR_DB_URL_PLACEHOLDER =
-    "jdbc:mysql://127.0.0.1:3306/rewear_lab?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Taipei";
+    "jdbc:mysql://127.0.0.1:3307/rewear_lab?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Taipei";
 final String REWEAR_DB_USER_PLACEHOLDER = "root";
 final String REWEAR_DB_PASSWORD_PLACEHOLDER = "CHANGE_ME";
 
