@@ -110,14 +110,14 @@
         }
       }
 
-      // 2. 鎖定商品資料列並驗證二手衣尚未售出、狀態為 on_sale
+      // 2. 鎖定商品資料列並驗證庫存足夠、尚未售出、狀態為 on_sale
       StringBuilder inClause = new StringBuilder();
       for (int i = 0; i < targetIds.size(); i++) {
         if (i > 0) inClause.append(",");
         inClause.append("?");
       }
       ps = conn.prepareStatement(
-        "SELECT id, name, price, sold, status FROM products " +
+        "SELECT id, name, price, stock, sold, status FROM products " +
         "WHERE id IN (" + inClause.toString() + ") ORDER BY id ASC FOR UPDATE"
       );
       int idx = 1;
@@ -128,10 +128,12 @@
         long pid = rs.getLong("id");
         String pname = rs.getString("name");
         int price = rs.getInt("price");
+        int stock = rs.getInt("stock");
+        boolean stockNull = rs.wasNull();
         boolean sold = rs.getBoolean("sold");
         String st = rs.getString("status");
-        if (sold) {
-          throw new IllegalStateException("商品「" + pname + "」已售出，請重新確認購物車。");
+        if (sold || stockNull || stock <= 0) {
+          throw new IllegalStateException("商品「" + pname + "」已售出或庫存不足，請重新確認購物車。");
         }
         if (!"on_sale".equals(st)) {
           throw new IllegalStateException("商品「" + pname + "」目前未上架，無法購買。");
@@ -140,6 +142,7 @@
         m.put("id", Long.valueOf(pid));
         m.put("name", pname);
         m.put("price", Integer.valueOf(price));
+        m.put("stock", Integer.valueOf(stock));
         orderedItems.add(m);
         total += price;
       }
@@ -179,25 +182,31 @@
       ps.executeUpdate();
       ps.close(); ps = null;
 
-      // 6. 寫入 order_items 價格快照 & 原子標記 products.sold = TRUE
+      // 6. 寫入 order_items 價格快照 & 原子扣除 stock（扣到 0 才標記 sold = TRUE）
       PreparedStatement psItem = null;
       PreparedStatement psSold = null;
       try {
         psItem = conn.prepareStatement("INSERT INTO order_items (order_id, product_id, price) VALUES (?, ?, ?)");
-        psSold = conn.prepareStatement("UPDATE products SET sold = TRUE WHERE id = ? AND sold = FALSE AND status = 'on_sale'");
+        psSold = conn.prepareStatement(
+          "UPDATE products SET stock = stock - 1, sold = ? " +
+          "WHERE id = ? AND sold = FALSE AND status = 'on_sale' AND stock >= 1"
+        );
         for (Map<String, Object> m : orderedItems) {
           long pid = ((Long) m.get("id")).longValue();
           int price = ((Integer) m.get("price")).intValue();
+          int lockedStock = ((Integer) m.get("stock")).intValue();
+          boolean willBeSoldOut = (lockedStock - 1) <= 0;
 
           psItem.setString(1, orderId);
           psItem.setLong(2, pid);
           psItem.setInt(3, price);
           psItem.executeUpdate();
 
-          psSold.setLong(1, pid);
+          psSold.setBoolean(1, willBeSoldOut);
+          psSold.setLong(2, pid);
           int updated = psSold.executeUpdate();
           if (updated != 1) {
-            throw new IllegalStateException("商品「" + m.get("name") + "」已被搶先購買，請重新確認。");
+            throw new IllegalStateException("商品「" + m.get("name") + "」已被搶先購買或庫存不足，請重新確認。");
           }
         }
       } finally {

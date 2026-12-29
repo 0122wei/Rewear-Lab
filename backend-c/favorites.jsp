@@ -36,7 +36,7 @@
   try {
     conn = getConn();
     ps = conn.prepareStatement(
-      "SELECT p.id, p.name, p.price, p.category, p.condition_code, p.size, p.sold, p.status, " +
+      "SELECT p.id, p.name, p.price, p.stock, p.category, p.condition_code, p.size, p.sold, p.status, " +
       "       f.created_at AS fav_at, " +
       "       (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id " +
       "        ORDER BY pi.sort_order ASC, pi.id ASC LIMIT 1) AS cover_url " +
@@ -52,6 +52,9 @@
       m.put("id", Long.valueOf(rs.getLong("id")));
       m.put("name", rs.getString("name"));
       m.put("price", Integer.valueOf(rs.getInt("price")));
+      int fstock = rs.getInt("stock");
+      if (rs.wasNull()) fstock = 0;
+      m.put("stock", Integer.valueOf(fstock));
       m.put("category", rs.getString("category"));
       m.put("condition_code", rs.getString("condition_code"));
       m.put("size", rs.getString("size"));
@@ -83,7 +86,7 @@
       jb.append("{")
         .append("\"id\":").append(it.get("id")).append(",")
         .append("\"name\":\"").append(cEscJson((String) it.get("name"))).append("\",")
-        .append("\"price\":").append(it.get("price")).append(",")
+        .append("\"price\":").append(it.get("price")).append(",").append("\"stock\":").append(it.get("stock")).append(",")
         .append("\"category\":\"").append(cEscJson((String) it.get("category"))).append("\",")
         .append("\"condition_code\":\"").append(cEscJson((String) it.get("condition_code"))).append("\",")
         .append("\"size\":\"").append(cEscJson((String) it.get("size"))).append("\",")
@@ -138,9 +141,10 @@
            long pid = ((Long) it.get("id")).longValue();
            String pname = (String) it.get("name");
            int price = ((Integer) it.get("price")).intValue();
+           int stock = ((Integer) it.get("stock")).intValue();
            boolean sold = ((Boolean) it.get("sold")).booleanValue();
            String status = (String) it.get("status");
-           boolean available = !sold && "on_sale".equals(status);
+           boolean available = !sold && stock > 0 && "on_sale".equals(status);
            String cover = cResolveImgUrl((String) it.get("cover_url"));
       %>
         <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
@@ -153,8 +157,9 @@
             <span class="badge"><%= cEscHtml(cCategoryLabel((String) it.get("category"))) %></span>
             <span class="badge"><%= cEscHtml(cConditionLabel((String) it.get("condition_code"))) %></span>
             <span class="badge"><%= cEscHtml((String) it.get("size")) %></span>
-            <% if (sold) { %>
-              <span class="badge sold">已售出</span>
+            <span class="badge">庫存 <%= stock %></span>
+            <% if (sold || stock <= 0) { %>
+              <span class="badge sold">已售出／無庫存</span>
             <% } else if (!"on_sale".equals(status)) { %>
               <span class="badge sold">未上架</span>
             <% } %>

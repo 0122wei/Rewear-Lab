@@ -89,18 +89,18 @@
       ps.executeUpdate();
       ps.close(); ps = null;
 
-      // 取消訂單時，自動將二手商品恢復為未售出（sold = FALSE）
+      // 取消訂單時，自動加回庫存並恢復為未售出（sold = FALSE）
       if ("cancelled".equals(newStatus)) {
         ps = conn.prepareStatement(
           "UPDATE products p " +
           "JOIN order_items oi ON oi.product_id = p.id " +
-          "SET p.sold = FALSE " +
+          "SET p.stock = COALESCE(p.stock, 0) + 1, p.sold = FALSE " +
           "WHERE oi.order_id = ?"
         );
         ps.setString(1, orderId);
         ps.executeUpdate();
         ps.close(); ps = null;
-        msg = "訂單 " + orderId + " 已取消，商品已恢復可購買狀態。";
+        msg = "訂單 " + orderId + " 已取消，庫存已加回並恢復可購買狀態。";
       } else {
         msg = "訂單 " + orderId + " 狀態已更新為「" + cStatusLabel(newStatus) + "」。";
       }

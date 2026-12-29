@@ -34,6 +34,7 @@
   String pcat = "";
   String pcond = "";
   String psize = "";
+  int pstock = 0;
   boolean psold = false;
   String pstatus = "";
   String pcover = "";
@@ -54,7 +55,7 @@
       conn = getConn();
 
       ps = conn.prepareStatement(
-        "SELECT p.id, p.name, p.price, p.category, p.condition_code, p.size, p.sold, p.status, " +
+        "SELECT p.id, p.name, p.price, p.stock, p.category, p.condition_code, p.size, p.sold, p.status, " +
         "       (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id " +
         "        ORDER BY pi.sort_order ASC, pi.id ASC LIMIT 1) AS cover_url " +
         "FROM products p WHERE p.id = ?"
@@ -64,6 +65,8 @@
       if (rs.next()) {
         pname = rs.getString("name");
         pprice = rs.getInt("price");
+        pstock = rs.getInt("stock");
+        if (rs.wasNull()) pstock = 0;
         pcat = rs.getString("category");
         pcond = rs.getString("condition_code");
         psize = rs.getString("size");
@@ -142,6 +145,7 @@
     }
     StringBuilder jb = new StringBuilder();
     jb.append("{\"ok\":true,\"product_id\":").append(productId.longValue())
+      .append(",\"stock\":").append(pstock)
       .append(",\"review_count\":").append(reviews.size())
       .append(",\"rated_count\":").append(ratedCount)
       .append(",\"avg_stars\":").append(String.format(Locale.US, "%.1f", avgStars))
@@ -212,13 +216,14 @@
           <span class="badge"><%= cEscHtml(cCategoryLabel(pcat)) %></span>
           <span class="badge"><%= cEscHtml(cConditionLabel(pcond)) %></span>
           <span class="badge">尺寸 <%= cEscHtml(psize) %></span>
-          <% if (psold) { %><span class="badge sold">已售出</span><% } %>
+          <span class="badge">庫存 <%= pstock %></span>
+          <% if (psold || pstock <= 0) { %><span class="badge sold">已售出／無庫存</span><% } %>
         </div>
         <div class="price" style="margin-top:8px;"><%= cEscHtml(cFormatMoney(pprice)) %></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a class="btn ghost sm" href="<%= cEscHtml(C_PRODUCT_URL + productId.longValue()) %>">商品詳情</a>
-        <% if (!psold && "on_sale".equals(pstatus)) { %>
+        <% if (!psold && pstock > 0 && "on_sale".equals(pstatus)) { %>
           <a class="btn sm" href="checkout.jsp?product_id=<%= productId.longValue() %>">立即結帳</a>
         <% } %>
         <form method="post" action="favorite_toggle.jsp" style="display:inline;">

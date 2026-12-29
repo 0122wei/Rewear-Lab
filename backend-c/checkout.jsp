@@ -51,7 +51,7 @@
 
     if ("single".equals(mode)) {
       ps = conn.prepareStatement(
-        "SELECT p.id, p.name, p.price, p.category, p.condition_code, p.size, p.sold, p.status, " +
+        "SELECT p.id, p.name, p.price, p.stock, p.category, p.condition_code, p.size, p.sold, p.status, " +
         "       (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id " +
         "        ORDER BY pi.sort_order ASC, pi.id ASC LIMIT 1) AS cover_url " +
         "FROM products p WHERE p.id = ?"
@@ -59,7 +59,7 @@
       ps.setLong(1, singleProductId.longValue());
     } else {
       ps = conn.prepareStatement(
-        "SELECT p.id, p.name, p.price, p.category, p.condition_code, p.size, p.sold, p.status, " +
+        "SELECT p.id, p.name, p.price, p.stock, p.category, p.condition_code, p.size, p.sold, p.status, " +
         "       (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id " +
         "        ORDER BY pi.sort_order ASC, pi.id ASC LIMIT 1) AS cover_url " +
         "FROM cart_items c " +
@@ -72,8 +72,10 @@
     rs = ps.executeQuery();
     while (rs.next()) {
       boolean sold = rs.getBoolean("sold");
+      int stock = rs.getInt("stock");
+      if (rs.wasNull()) stock = 0;
       String status = rs.getString("status");
-      boolean available = !sold && "on_sale".equals(status);
+      boolean available = !sold && stock > 0 && "on_sale".equals(status);
       int price = rs.getInt("price");
       if (available) {
         availableTotal += price;
@@ -84,6 +86,7 @@
       m.put("id", Long.valueOf(rs.getLong("id")));
       m.put("name", rs.getString("name"));
       m.put("price", Integer.valueOf(price));
+      m.put("stock", Integer.valueOf(stock));
       m.put("category", rs.getString("category"));
       m.put("condition_code", rs.getString("condition_code"));
       m.put("size", rs.getString("size"));
@@ -135,11 +138,12 @@
     <% } %>
 
     <div class="card">
-      <h2>結帳商品（二手衣每件僅此一件，無庫存數量）</h2>
+      <h2>結帳商品</h2>
       <% for (Map<String, Object> it : items) {
            long pid = ((Long) it.get("id")).longValue();
            String pname = (String) it.get("name");
            int price = ((Integer) it.get("price")).intValue();
+           int stock = ((Integer) it.get("stock")).intValue();
            boolean available = ((Boolean) it.get("available")).booleanValue();
            boolean sold = ((Boolean) it.get("sold")).booleanValue();
            String cover = cResolveImgUrl((String) it.get("cover_url"));
@@ -155,10 +159,11 @@
             <div class="muted">
               <%= cEscHtml(cCategoryLabel((String) it.get("category"))) %> ·
               <%= cEscHtml(cConditionLabel((String) it.get("condition_code"))) %> ·
-              尺寸 <%= cEscHtml((String) it.get("size")) %>
+              尺寸 <%= cEscHtml((String) it.get("size")) %> ·
+              庫存 <%= stock %> 件
             </div>
             <% if (!available) { %>
-              <span class="badge sold"><%= sold ? "已售出" : "未上架" %></span>
+              <span class="badge sold"><%= (sold || stock <= 0) ? "已售出／無庫存" : "未上架" %></span>
             <% } %>
           </div>
           <div class="price"><%= cEscHtml(cFormatMoney(price)) %></div>
