@@ -1,0 +1,23 @@
+<%@ page import="java.sql.*" %>
+<%!
+  // ===== 資料庫連線設定（部署前改這裡）=====
+  // 使用者 MySQL 在 3307 port；密碼改成自己 MySQL root 的密碼
+  final String DB_URL = "jdbc:mysql://127.0.0.1:3307/rewear_lab"
+      + "?useUnicode=true&characterEncoding=UTF-8"
+      + "&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Taipei";
+  final String DB_USER = "root";
+  final String DB_PASSWORD = "YOUR_MYSQL_PASSWORD";
+
+  Connection getConnection() throws Exception {
+    Class.forName("com.mysql.cj.jdbc.Driver");
+    return DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+  }
+
+  // 輸出到 HTML 前跳脫，避免商品名稱/描述破壞版面
+  String esc(Object o) {
+    if (o == null) return "";
+    return o.toString()
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        .replace("\"", "&quot;");
+  }
+%>
