@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!--
+  續衣所 ReWear Lab｜二手衣電商網站前端
+  資料夾分類：
+  - index.html：首頁（網站根目錄）
+  - assets/：所有外連資料
+      css/（樣式）、js/（程式）、images/（圖片）
+  - pages/：依頁面類型分類
+      shop/（分類、商品、購物車、結帳完成）、member/（登入、註冊、會員中心、評論）、
+      sell/（我要賣）、info/（認識我們、使用條款、隱私權政策、免責聲明）、
+      common/（每頁都有的頁首與頁尾：layout.js）
+  每個頁面的結構都相同：
+  - <base>：指向網站根目錄，頁面裡的相對網址都從根目錄算起，所以頁面放在哪一層都能共用
+  - 空的 <header>、<footer>：內容由 pages/common/layout.js 產生，只寫一次
+  - <main id="app" data-page="名稱">：assets/js/app.js 依名稱呼叫 views.js 畫出頁面；
+    info/ 的文件頁內容直接寫在 <main> 裡
+  - 頁面網址集中在 assets/js/components.js 的 urls，需要參數的頁面用網址參數，
+    例如 pages/shop/product.html?id=2
+  資料一律透過 assets/js/api.js 取得；示範資料在 assets/js/mock.js，
+  後端完成後刪除每個 HTML 檔載入 mock.js 的那一行即可。
+  樣式依序載入：base（基本設定）、components（共用元件）、layout（頁首頁尾）、
+  pages（各頁面）、animations（插圖與動畫）。
+  季節裝飾各自獨立，不需要時刪除每個 HTML 檔對應的載入行即可：
+  snow.css + snow.js（飄雪）、christmas.css + christmas.js（聖誕裝飾）、
+  confetti.css + confetti.js（彩帶特效）。
+  寫法約定：一行最多 100 字元，放得下時寫在同一行，超過時每個屬性各佔一行
+  （完整說明見 assets/js/components.js 開頭）。
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <!-- 網站根目錄：頁面裡的相對網址（樣式、程式、圖片、連結）都從根目錄算起 -->
+  <base href="./">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>續衣所 ReWear Lab</title>
+  <meta
+    name="claude:search"
+    content="二手衣電商網站的可操作預覽，包含輪播廣告首頁、女裝男裝童裝分類、多張照片的商品頁、購物車、會員登入註冊、會員中心、訂單評論與我要賣上架表單。淡藍漸層背景搭配半透明毛玻璃卡片、圓體字與淡黃色圓角按鈕。類似二手服飾循環平台的網站雛型。">
+
+  <!-- 字體：Google Fonts 的粉圓（Huninn），離線時改用系統圓體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+  <!-- 瀏覽器介面顏色（手機網址列）：和頁首選單 hover 的 --selected-color 相同，分淺色、深色模式 -->
+  <meta name="theme-color" content="#fbe2cc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#5a3f2a" media="(prefers-color-scheme: dark)">
+  <!-- 網站圖示：瀏覽器分頁用透明背景；加到手機主畫面時用白底 -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/logo/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/images/logo/apple-touch-icon.png">
+  <!-- 樣式：依序載入，後面的規則會蓋過前面的，順序不能調換 -->
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/animations.css">
+  <!-- 彩帶特效（與 confetti.js 成對）：加進購物車、收藏、結帳完成、點擊雪人時噴出小插圖 -->
+  <link rel="stylesheet" href="assets/css/confetti.css">
+  <!-- 冬季飄雪效果的樣式（與 snow.js 成對），刪除這行與 snow.js 那行即可關閉 -->
+  <link rel="stylesheet" href="assets/css/snow.css">
+  <!-- 聖誕節裝飾（分類插圖、頁尾雪人、選單星星、聖誕帽），刪除這行與 christmas.js 即可關閉 -->
+  <link rel="stylesheet" href="assets/css/christmas.css">
+</head>
+<body>
+  <!-- 頁首、頁尾：內容由 app.js 放入（pages/common/layout.js 的 siteHeader、siteFooter） -->
+  <header class="site-header"></header>
+
+  <main id="app" data-page="home"></main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="assets/js/api.js"></script>
+  <!-- 示範用的假資料：刪除這一行，網站就改為呼叫後端（api.js） -->
+  <script src="assets/js/mock.js"></script>
+  <script src="assets/js/components.js"></script>
+  <!-- 每頁共用的頁首、頁尾 -->
+  <script src="pages/common/layout.js"></script>
+  <script src="assets/js/views.js"></script>
+  <script src="assets/js/app.js"></script>
+  <!-- 彩帶特效（與 confetti.css 成對），刪除這行與 confetti.css 那行即可關閉 -->
+  <script src="assets/js/confetti.js"></script>
+  <!-- 聖誕節裝飾的互動（與 christmas.css 成對）：頁尾雪人點擊換成聖誕老人 -->
+  <script src="assets/js/christmas.js"></script>
+  <!-- 冬季飄雪效果（與 snow.css 成對），刪除這行與 snow.css 那行即可關閉 -->
+  <script src="assets/js/snow.js"></script>
+</body>
+</html>
