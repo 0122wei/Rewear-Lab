@@ -1,0 +1,133 @@
+/* ==========================================================
+   christmas.css｜聖誕節裝飾：首頁分類入口的聖誕插圖、頁尾的雪人與聖誕老人、
+   目前頁面選單的小星星、購物車的聖誕帽數字
+   插圖都用 CSS 加上，只有頁尾雪人的點擊切換需要 js/christmas.js（按鈕由它建立）
+   季節過後刪除每個 HTML 檔載入 christmas.css 與 christmas.js 的兩行即可
+   插圖檔案放在 images/christmas/，目前用到 gift、tree、gingerbread、snowman、santa、
+   star-sticker、santa-hat-sticker
+   載入順序：放在所有樣式最後（animations.css 之後）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   ========================================================== */
+
+/* 分類入口方框：作為插圖定位的基準 */
+.category-links a { position: relative; }
+
+/* 插圖共用設定：純裝飾，不擋點擊；圖片與位置由下方各方框指定 */
+.category-links a::after {
+  content: "";
+  position: absolute;
+  width: var(--decoration-size, 44px);
+  aspect-ratio: 1;
+  background: var(--decoration-image) center / contain no-repeat;
+  rotate: var(--decoration-rotate, 0deg);
+  pointer-events: none;
+}
+
+/* 女裝：禮物，左上角 */
+.category-links a:nth-child(1)::after {
+  --decoration-image: url("../images/christmas/gift.webp");
+  --decoration-rotate: -12deg;
+  top: 12px;
+  left: 14px;
+}
+
+/* 男裝：聖誕樹，右下角 */
+.category-links a:nth-child(2)::after {
+  --decoration-image: url("../images/christmas/tree.webp");
+  --decoration-size: 48px;
+  right: 12px;
+  bottom: 10px;
+}
+
+/* 童裝：薑餅人，右上角 */
+.category-links a:nth-child(3)::after {
+  --decoration-image: url("../images/christmas/gingerbread.webp");
+  --decoration-rotate: 10deg;
+  top: 10px;
+  right: 14px;
+}
+
+/* 頁尾雪人：站在頁尾上方，腳底稍微踩進頁尾的背景裡；按鈕由 christmas.js 建立，點擊會換成聖誕老人
+   頁尾上方多留一段和雪人一樣高的空間，雪人才不會蓋到頁面內容 */
+.site-footer {
+  --snowman-height: 120px;  /* 雪人高度，寬度依圖片比例自動計算 */
+  --snowman-overlap: 10px;  /* 腳底踩進頁尾的深度 */
+  position: relative;
+  margin-top: calc(var(--snowman-height) - var(--snowman-overlap));
+}
+
+.footer-mascot {
+  position: absolute;
+  right: max(1.25rem, 8%);
+  bottom: calc(100% - var(--snowman-overlap));
+  height: var(--snowman-height);
+  aspect-ratio: 260 / 300;  /* snowman.webp 的寬高比 */
+  padding: 0;
+  border: 0;
+  background: url("../images/christmas/snowman.webp") bottom / contain no-repeat;
+  transform-origin: bottom center;  /* 按下縮小時，腳底維持踩在頁尾上 */
+  transition: transform .2s, filter .2s;
+}
+
+/* hover、按下：和商品卡片一樣上浮 3px、按下時縮小；插圖是去背的，陰影沿著輪廓（drop-shadow） */
+.footer-mascot:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / .15));
+}
+.footer-mascot:active { transform: scale(.97); }
+.footer-mascot:focus-visible {
+  outline: 3px solid #4d8fd6;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* 點擊後換成聖誕老人（christmas.js 加上 is-santa），再點一次換回雪人 */
+.footer-mascot.is-santa {
+  aspect-ratio: 170 / 300;  /* santa.webp 的寬高比 */
+  background-image: url("../images/christmas/santa.webp");
+}
+
+/* 頁首主選單、頁尾條款連結：目前所在頁面的底色右上角多一顆小星星（hover 時不顯示）
+   star-sticker.webp：手繪黑框星星（去背） */
+.main-nav a, .site-footer .footer-links a { position: relative; }
+
+.main-nav a::after, .site-footer .footer-links a::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  width: 15px;
+  aspect-ratio: 84 / 89;    /* star-sticker.webp 的寬高比 */
+  background: url("../images/christmas/star-sticker.webp") center / contain no-repeat;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.main-nav a[aria-current]::after,
+.site-footer .footer-links a[aria-current]::after { visibility: visible; }
+
+/* 頁尾條款連結較高（44px），星星放在 hover 底色右上角的外緣，不蓋到文字 */
+.site-footer .footer-links a::after { top: 1px; right: -5px; }
+
+/* 購物車數量：紅色圓點換成聖誕帽（santa-hat-sticker.webp：手繪黑框聖誕帽，去背），數字寫在帽身上 */
+.cart-badge {
+  top: -7px;
+  right: -6px;
+  width: 28px;
+  min-width: 0;
+  height: 32px;             /* 28 × 149 / 132：santa-hat-sticker.webp 的比例 */
+  padding: 8px 0 0 2px;     /* 數字放在三角形帽身的中心（約寬 52%、高 57% 處），避開右上角的毛球 */
+  border-radius: 0;
+  background: url("../images/christmas/santa-hat-sticker.webp") center / contain no-repeat;
+  line-height: 20px;
+  text-shadow: 0 0 2px rgb(0 0 0 / .45);
+}
+
+/* 手機與小平板（720px 以下）：方框變小，插圖跟著縮小並貼近角落 */
+@media (max-width: 720px) {
+  .category-links a::after { width: calc(var(--decoration-size, 44px) * .6); }
+  .category-links a:nth-child(1)::after { top: 6px; left: 6px; }
+  .category-links a:nth-child(2)::after { right: 6px; bottom: 6px; }
+  .category-links a:nth-child(3)::after { top: 6px; right: 6px; }
+  .site-footer { --snowman-height: 84px; --snowman-overlap: 7px; }
+}

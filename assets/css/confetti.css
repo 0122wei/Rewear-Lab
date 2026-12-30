@@ -1,0 +1,49 @@
+/* ==========================================================
+   confetti.css｜彩帶特效的動畫（搭配 js/confetti.js）
+   商品頁「加進購物車」「收藏」成功、結帳完成、點擊頁尾雪人／聖誕老人時，
+   從按鈕中心（或結帳完成卡片的四周邊緣）噴出手繪小插圖，飛出後受重力往下掉並淡出。
+   分工：confetti.js 建立插圖並用 CSS 變數指定每片的亂數（方向、距離、旋轉、大小、時間），
+   這個檔案只負責動畫本身
+   插圖在 images/art/confetti/；不需要時刪除每個 HTML 檔載入 confetti.css 與 confetti.js 的兩行
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   ========================================================== */
+
+/* 每一片彩帶：固定在按鈕中心（--start-x、--start-y），不擋任何點擊 */
+.confetti-piece {
+  position: fixed;
+  top: var(--start-y);
+  left: var(--start-x);
+  z-index: 1000;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);  /* 以插圖中心對準起點 */
+  pointer-events: none;
+  user-select: none;
+  animation: confetti-burst var(--duration) forwards;
+}
+
+/* 飛行路線：
+   0% → 45%：從中心往外噴到最高點（--x、--y），一開始快、越來越慢（像往上拋）
+   45% → 100%：受重力往下掉（--fall），越掉越快，同時淡出
+   旋轉（--spin）在整段時間內完成 */
+@keyframes confetti-burst {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: .3;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(.15, .7, .35, 1);
+  }
+  45% {
+    translate: calc(var(--x) * .8) var(--y);
+    scale: 1;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(.45, 0, .85, .5);
+  }
+  100% {
+    translate: var(--x) calc(var(--y) + var(--fall));
+    rotate: var(--spin);
+    scale: .85;
+    opacity: 0;
+  }
+}

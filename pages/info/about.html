@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- 認識我們
+     頁面結構說明見 index.html 開頭 -->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <!-- 網站根目錄：頁面裡的相對網址（樣式、程式、圖片、連結）都從根目錄算起 -->
+  <base href="../../">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>認識我們｜續衣所 ReWear Lab</title>
+
+  <!-- 字體：Google Fonts 的粉圓（Huninn），離線時改用系統圓體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+  <!-- 瀏覽器介面顏色（手機網址列）：和頁首選單 hover 的 --selected-color 相同，分淺色、深色模式 -->
+  <meta name="theme-color" content="#fbe2cc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#5a3f2a" media="(prefers-color-scheme: dark)">
+  <!-- 網站圖示：瀏覽器分頁用透明背景；加到手機主畫面時用白底 -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/logo/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/images/logo/apple-touch-icon.png">
+  <!-- 樣式：依序載入，後面的規則會蓋過前面的，順序不能調換 -->
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/animations.css">
+  <!-- 彩帶特效（與 confetti.js 成對）：加進購物車、收藏、結帳完成、點擊雪人時噴出小插圖 -->
+  <link rel="stylesheet" href="assets/css/confetti.css">
+  <!-- 冬季飄雪效果的樣式（與 snow.js 成對），刪除這行與 snow.js 那行即可關閉 -->
+  <link rel="stylesheet" href="assets/css/snow.css">
+  <!-- 聖誕節裝飾（分類插圖、頁尾雪人、選單星星、聖誕帽），刪除這行與 christmas.js 即可關閉 -->
+  <link rel="stylesheet" href="assets/css/christmas.css">
+</head>
+<body>
+  <!-- 頁首、頁尾：內容由 app.js 放入（pages/common/layout.js 的 siteHeader、siteFooter） -->
+  <header class="site-header"></header>
+
+  <main id="app" data-page="about">
+    <article class="document">
+      <h1 class="title">認識我們｜續衣所 ReWear Lab</h1>
+      <p class="lead">讓二手衣，成為一件不用猶豫的日常選擇。</p>
+      <h2>品牌故事</h2>
+      <p>「續衣所｜ReWear Lab」是一間以永續循環與安心選物為核心的二手衣物 B2C 電商概念網站，涵蓋日常流行、男裝、質感女裝與嬰幼兒童裝。我們希望打破大眾對二手衣「舊、髒、難挑」的刻板印象，讓完整乾淨的衣物經過整理後延續使用壽命。</p>
+      <h2>我們的把關方式</h2>
+      <ul class="clauses">
+        <li>01 品檢與分級：逐件檢視衣況與細節，標示等級與平量尺寸。</li>
+        <li>02 清潔殺菌：上架前經過專業洗滌與清潔殺菌流程，降低穿著顧慮。</li>
+        <li>03 透明呈現：搭配「先逛後買、結帳時再登入」與超商取貨等直覺流程。</li>
+      </ul>
+      <h2>為誰而選</h2>
+      <ul class="clauses">
+        <li>・學生／小資族：用親民預算入手日常實穿與換季單品。</li>
+        <li>・上班族女性：挑選剪裁與品牌單品，兼顧實用與性價比。</li>
+        <li>・新手爸媽：尋找孩子穿得快、重視衛生與材質安全的童裝。</li>
+      </ul>
+      <h2>課程專案與團隊說明</h2>
+      <p>本網站與內容為《多媒體程式設計》期末專案之教學模擬成品，僅供課堂展示與互動驗證使用，非正式商用平台，亦無實體門市或寄賣服務。</p>
+
+      <!-- 品牌創始人心得：每位組員一個區塊，圖片置中、名字在圖片下方，再接心得內容 -->
+      <section class="founders" aria-labelledby="foundersTitle">
+        <h2 class="title" id="foundersTitle">品牌創始人心得</h2>
+        <article class="founder">
+          <figure>
+            <img src="assets/images/founders/face_1.webp" alt="" width="120" height="120">
+            <figcaption>高靖雅</figcaption>
+          </figure>
+          <p>這次的期末專案讓我對網站開發有了更實際的認識，也讓我發現自己在前端設計及程式撰寫方面還有許多進步空間。從最初的功能規劃，到後來的程式撰寫與整合，我學到的不只是課堂上的知識，也更了解實際開發一個網站需要考量的細節。</p>
+          <p>很感謝我的組員們，大家都非常可靠，也很願意互相協助、分擔工作。即使過程中遇到不少困難，我們仍然一起討論、尋找解決方法，最後順利完成了這個作品。很開心能和大家一起完成這次專案，這段合作經驗也成為我這學期很珍貴的回憶。希望未來能繼續累積實作經驗，讓自己有所成長！</p>
+        </article>
+        <article class="founder">
+          <figure>
+            <img src="assets/images/founders/face_2.webp" alt="" width="120" height="120">
+            <figcaption>梁彩媚</figcaption>
+          </figure>
+          <p>這次的期末專案讓我對網站開發有了更深入的認識。平時的我們大多只是以顧客的身分瀏覽網站、點擊不同的功能，從來沒有特別想過一個網站是如何設計和製作出來的。透過這次的專案，我才真正了解到，原來設計前端畫面、規劃網站功能，以及撰寫背後的程式碼都比想像中複雜，需要考慮許多細節，也需要花費不少時間和心思。</p>
+          <p>在製作的過程中，雖然遇到了一些困難，也有許多需要反覆修改和調整的地方，但這些經驗讓我學到了不少課堂以外的知識，也讓我對網站開發有了不同的看法。</p>
+          <p>最後，非常感謝另外三位組員在這次專案中的付出與配合。很開心能和大家一起分工合作、互相幫忙，在遇到問題時一起討論並尋找解決方法。也因為有大家的努力，才能讓這次的期末專案順利完成。這次的合作經驗對我來說十分珍貴，也希望未來能將這次學到的知識運用在更多實作中，讓自己持續進步！</p>
+        </article>
+        <article class="founder">
+          <figure>
+            <img src="assets/images/founders/face_3.webp" alt="" width="120" height="120">
+            <figcaption>張庭瑋</figcaption>
+          </figure>
+          <p>這次課程的期末專案讓我對網頁開發有更實際的了解，也讓我發現自己在討論及行動上還有許多待改進的地方。從最初的功能規劃與排版設計，到後來實際的開發與調整，令我不只更理解課堂上學習的內容，也更了解實際開發網站的過程。</p>
+          <p>這次分組做專案的過程，很感謝我的組員，他們提供很多的想法，而透過互相溝通討論，也讓我們的期末專案有更好的呈現。</p>
+        </article>
+        <article class="founder">
+          <figure>
+            <img src="assets/images/founders/face_4.webp" alt="" width="120" height="120">
+            <figcaption>陳政維</figcaption>
+          </figure>
+          <p>這次的期末專案讓我們有機會把上課所學的知識和工具實際運用。在一開始我們就意識到，有別於在課堂做的作業，要製作一個網站，必須同時思考非常多事情，而且會有不同的階段目標，要先完成後才能繼續進行，像是我們必須要想清楚產品特色與核心，才能以此發想網站的版面特色與細節；而後端也必須要等我們前端規劃好購買或登入流程，才能開始製作。不過我們也透過討論和分工合作，很快就決定了我們的品牌、產品及版面規劃，所以得以順利地進行。此外，我們前端也利用AI先把商品及流程所需的資料規格整理好一起交接給後端，為後端團隊保留充足的時間。</p>
+          <p>在實際製作的過程常常會不確定想要的效果該如何用程式呈現。例如：我看到IG上有人分享用js製作下雪特效，但實際加到網站後，白色的雪花在淺色的背景會看不清楚，這時大家就會彼此協助和善用AI，調整雪花的陰影和數量，一起把概念圖變成真正的網站。</p>
+          <p>這次期末專案中讓我們學會思考營運一個品牌及一個網站需要考慮哪些面向，也藉由團隊合作培養溝通及解決問題的能力，未來在製作其他專案或畢業專題時，也得以持續運用這次所學的能力。</p>
+        </article>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="assets/js/api.js"></script>
+  <!-- 示範用的假資料：刪除這一行，網站就改為呼叫後端（api.js） -->
+  <script src="assets/js/mock.js"></script>
+  <script src="assets/js/components.js"></script>
+  <!-- 每頁共用的頁首、頁尾 -->
+  <script src="pages/common/layout.js"></script>
+  <script src="assets/js/views.js"></script>
+  <script src="assets/js/app.js"></script>
+  <!-- 彩帶特效（與 confetti.css 成對），刪除這行與 confetti.css 那行即可關閉 -->
+  <script src="assets/js/confetti.js"></script>
+  <!-- 聖誕節裝飾的互動（與 christmas.css 成對）：頁尾雪人點擊換成聖誕老人 -->
+  <script src="assets/js/christmas.js"></script>
+  <!-- 冬季飄雪效果（與 snow.css 成對），刪除這行與 snow.css 那行即可關閉 -->
+  <script src="assets/js/snow.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- 免責聲明
+     頁面結構說明見 index.html 開頭 -->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <!-- 網站根目錄：頁面裡的相對網址（樣式、程式、圖片、連結）都從根目錄算起 -->
+  <base href="../../">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>免責聲明｜續衣所 ReWear Lab</title>
+
+  <!-- 字體：Google Fonts 的粉圓（Huninn），離線時改用系統圓體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+  <!-- 瀏覽器介面顏色（手機網址列）：和頁首選單 hover 的 --selected-color 相同，分淺色、深色模式 -->
+  <meta name="theme-color" content="#fbe2cc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#5a3f2a" media="(prefers-color-scheme: dark)">
+  <!-- 網站圖示：瀏覽器分頁用透明背景；加到手機主畫面時用白底 -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/logo/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/images/logo/apple-touch-icon.png">
+  <!-- 樣式：依序載入，後面的規則會蓋過前面的，順序不能調換 -->
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/animations.css">
+  <!-- 彩帶特效（與 confetti.js 成對）：加進購物車、收藏、結帳完成、點擊雪人時噴出小插圖 -->
+  <link rel="stylesheet" href="assets/css/confetti.css">
+  <!-- 冬季飄雪效果的樣式（與 snow.js 成對），刪除這行與 snow.js 那行即可關閉 -->
+  <link rel="stylesheet" href="assets/css/snow.css">
+  <!-- 聖誕節裝飾（分類插圖、頁尾雪人、選單星星、聖誕帽），刪除這行與 christmas.js 即可關閉 -->
+  <link rel="stylesheet" href="assets/css/christmas.css">
+</head>
+<body>
+  <!-- 頁首、頁尾：內容由 app.js 放入（pages/common/layout.js 的 siteHeader、siteFooter） -->
+  <header class="site-header"></header>
+
+  <main id="app" data-page="disclaimer">
+    <article class="document">
+      <h1 class="title">續衣所 ReWear Lab 免責聲明</h1>
+      <aside class="notice">
+        <h2>教學與展示說明</h2>
+        <p>本網站及本免責聲明為多媒體程式設計課程期末專案之教學模擬成品，僅供課堂展示、介面互動驗證與概念呈現使用，非正式商用營運平台，亦不具對外法律效力。</p>
+      </aside>
+      <p>當您開始瀏覽或成為本網站的會員或用戶後，即表示您已詳細閱讀及明確瞭解本「免責聲明」，並同意於下列情況發生時，本網站毋需負擔任何責任：</p>
+      <h2>一、服務使用風險</h2>
+      <p>您使用本網站各項服務（包括但不限於瀏覽、選購、收藏、評論及「我要賣」相關功能展示等）係基於您的個人意願，相關風險由您個人承擔。因自本網站下載資料、圖片，或自本網站服務中獲得之資訊而導致任何設備損壞或資料流失等結果，本網站不負賠償責任。</p>
+      <h2>二、系統穩定性與免責擔保</h2>
+      <p>本網站就各項服務不負任何明示或默示之擔保責任，亦不保證服務之絕對穩定、安全、無誤及不中斷；用戶明示承擔使用本網站服務可能發生之風險與損害。</p>
+      <h2>三、二手衣物資訊與實品差異</h2>
+      <p>本網站設定販售之商品為二手循環衣物（含男女裝與童裝服飾），實務上雖經標準化品檢與專業清潔殺菌流程處理，但因拍攝光線、顯示器設定及人工平量方式不同，實品可能存在些微色差、合理誤差或非影響穿著之細微使用痕跡。相關衣況等級、平量尺寸與清潔殺菌履歷僅供參考。</p>
+      <h2>四、用戶提供與上傳內容</h2>
+      <p>用戶於本網站「我要賣」專區填寫之商品資訊、上傳之衣物照片、個人資料，以及於商品頁面發表之星等評分與評論等內容，純屬用戶個人行為，本網站對其內容之真實性、合法性或完整性不負有任何保證責任。</p>
+      <h2>五、不可抗力與系統維護</h2>
+      <p>任何由於電腦病毒侵入或發作、駭客攻擊、系統例行維護或升級、電信設備故障，或因政府管制而造成暫時性關閉等影響網路正常經營之不可抗力因素，所致之資料毀損、丟失、被盜用、被竄改或交易無法即時完成等情形，本網站不負賠償或恢復責任。</p>
+      <h2>六、不當與違法行為</h2>
+      <p>對於用戶透過本網站刊登、發布虛假或違法資訊、上傳侵害他人權益（如著作權、肖像權等）之圖片，或從事任何欺騙、敲詐等不法行為者，純屬用戶個人行為，本網站對因此而產生之一切糾紛與法律責任概不負責。</p>
+      <p>如有展示或教學相關疑問，請聯繫多媒體程式設計課程第十六組：<a href="mailto:rewearlab.tw@gmail.com">rewearlab.tw@gmail.com</a>。</p>
+      <p>特此聲明！</p>
+      <p class="document-end">
+        <a class="button" href="index.html">確定</a>
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="assets/js/api.js"></script>
+  <!-- 示範用的假資料：刪除這一行，網站就改為呼叫後端（api.js） -->
+  <script src="assets/js/mock.js"></script>
+  <script src="assets/js/components.js"></script>
+  <!-- 每頁共用的頁首、頁尾 -->
+  <script src="pages/common/layout.js"></script>
+  <script src="assets/js/views.js"></script>
+  <script src="assets/js/app.js"></script>
+  <!-- 彩帶特效（與 confetti.css 成對），刪除這行與 confetti.css 那行即可關閉 -->
+  <script src="assets/js/confetti.js"></script>
+  <!-- 聖誕節裝飾的互動（與 christmas.css 成對）：頁尾雪人點擊換成聖誕老人 -->
+  <script src="assets/js/christmas.js"></script>
+  <!-- 冬季飄雪效果（與 snow.css 成對），刪除這行與 snow.css 那行即可關閉 -->
+  <script src="assets/js/snow.js"></script>
+</body>
+</html>
