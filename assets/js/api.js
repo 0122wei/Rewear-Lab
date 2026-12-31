@@ -7,6 +7,9 @@
    本檔負責把前端契約翻譯成本機整合包 api.jsp 的契約：
    - 網址前綴：window.REWEAR_API_BASE（config.js 設定，指向 tunnel 的 /rewear/api）
    - 登入方式：Cookie session（fetch 帶 credentials: 'include'）
+   - ngrok 免費版：fetch 一律帶 ngrok-skip-browser-warning 標頭避開提示頁攔截；
+     自訂標頭會觸發 CORS preflight，本機 Tomcat 需另放 WEB-INF/web.xml 啟用
+     CorsFilter 處理 OPTIONS（該檔只放本機、不進 repo）
    - api.jsp 成功：{ ok: true, data: ... } → 本檔只回傳 data
    - api.jsp 失敗：HTTP 狀態碼 + { ok: false, error: "訊息" }
        → 本檔轉成 ApiError { message, status, code, field, data }
@@ -93,7 +96,12 @@ const api = (() => {
         {
           method,
           credentials: 'include',
-          headers: body && !isForm ? { 'Content-Type': 'text/plain;charset=UTF-8' } : {},
+          /* ngrok 免費版提示頁會攔截未帶此標頭的 fetch（ERR_NGROK_6024）；
+             FormData 仍不手動設 Content-Type，由瀏覽器自動帶 multipart 邊界 */
+          headers: {
+            'ngrok-skip-browser-warning': 'true',
+            ...(body && !isForm ? { 'Content-Type': 'text/plain;charset=UTF-8' } : {})
+          },
           body: body && !isForm ? JSON.stringify(body) : body
         }
       );
@@ -138,6 +146,36 @@ const api = (() => {
     return formData;
   }
 
+  /* 種子圖片改走 GitHub Pages：ngrok 免費版提示頁也會擋 <img> 直接載入 tunnel 圖片，
+     repo 的 assets/images/ 已有 banner/ 與 mock/，把 tunnel 的
+     /rewear/images/(mock|banner)/... 改寫為相對路徑 assets/images/$1/...
+     （配合各頁 base href）。images/upload/ 上傳圖不在 repo，維持 tunnel URL。 */
+  function normalizeImageUrl(url) {
+    if (typeof url !== 'string') return url;
+    const match = url.match(/(?:^|\/)images\/(mock|banner)\/(.+)$/);
+    return match ? `assets/images/${match[1]}/${match[2]}` : url;
+  }
+
+  function normalizeProduct(product) {
+    if (!product || typeof product !== 'object') return product;
+    return {
+      ...product,
+      ...(Array.isArray(product.images)
+        ? { images: product.images.map(normalizeImageUrl) }
+        : {}),
+      ...(product.image ? { image: normalizeImageUrl(product.image) } : {})
+    };
+  }
+
+  function normalizeBanner(banner) {
+    if (!banner || typeof banner !== 'object') return banner;
+    return {
+      ...banner,
+      ...(banner.image ? { image: normalizeImageUrl(banner.image) } : {}),
+      ...(banner.imageUrl ? { imageUrl: normalizeImageUrl(banner.imageUrl) } : {})
+    };
+  }
+
   /* api.jsp 訂單形狀 → 前端原契約：
      { id, items:[商品], shipping:"home|store", address, payment, reviewed }
      （另外保留 total/status/createdAt，畫面不用也不受影響） */
@@ -150,7 +188,7 @@ const api = (() => {
       shipping: shipping.method || order.shipping || 'home',
       address: shipping.address || order.address || '',
       payment: payment.method || order.payment || '',
-      items: (order.items || []).map(item => ({
+      items: (order.items || []).map(item => normalizeProduct({
         ...item,
         id: item.id ?? item.productId,
         images: item.images || (item.image ? [item.image] : [])
@@ -203,21 +241,25 @@ const api = (() => {
         path: '/products',
         query: { ...rest, limit: fetchLimit }
       });
-      const filtered = (products || []).filter(product => !excludeIds.includes(String(product.id)));
+      const filtered = (products || [])
+        .map(normalizeProduct)
+        .filter(product => !excludeIds.includes(String(product.id)));
       return limit != null ? filtered.slice(0, wanted) : filtered;
     },
 
     /** 取得單一商品，找不到時回傳 null */
-    getProduct(id) {
-      return orNull({
+    async getProduct(id) {
+      const product = await orNull({
         promise: request({ path: `/products/${id}` }),
         status: 404
       });
+      return product ? normalizeProduct(product) : product;
     },
 
     /** 取得首頁輪播廣告：[{ title（\n 換行）, link, backgroundColor, image, imageAlt }] */
-    getBanners() {
-      return request({ path: '/banners' });
+    async getBanners() {
+      const banners = await request({ path: '/banners' });
+      return (banners || []).map(normalizeBanner);
     },
 
     /* ---------- 會員 ---------- */
@@ -251,8 +293,9 @@ const api = (() => {
     /* ---------- 收藏（需要登入） ---------- */
 
     /** 取得收藏的商品列表 */
-    getFavorites() {
-      return request({ path: '/favorites' });
+    async getFavorites() {
+      const favorites = await request({ path: '/favorites' });
+      return (favorites || []).map(normalizeProduct);
     },
 
     /** 收藏或取消收藏：on 為 true 時收藏 */
@@ -408,8 +451,9 @@ const api = (() => {
     },
 
     /** 取得自己的上架申請列表（前端原契約沒有此方法，附加提供，不影響既有畫面） */
-    getMyItems() {
-      return request({ path: '/items/mine' });
+    async getMyItems() {
+      const items = await request({ path: '/items/mine' });
+      return (items || []).map(normalizeProduct);
     }
   };
 })();
