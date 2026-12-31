@@ -220,8 +220,8 @@ function productList({
   return `<div class="product-grid">${cards}</div>`;
 }
 
-/* 購物車、訂單、評論頁的一列商品；二手衣每件只有一個，所以不顯示數量
-   removable 為 true 時（購物車）顯示「移除」按鈕 */
+/* 購物車、訂單、評論頁的一列商品
+   removable 為 true 時（購物車）顯示數量增減與「移除」按鈕 */
 function itemRow({ product, removable = false }) {
   const removeButton = removable
     ? `<button
@@ -231,6 +231,14 @@ function itemRow({ product, removable = false }) {
         data-id="${product.id}"
         aria-label="從購物車移除 ${escapeHtml(product.name)}">移除</button>`
     : '';
+  const qty = product.qty || product.quantity || 1;
+  const quantityControls = removable
+    ? `<span>
+        <button type="button" class="remove-button" data-action="changeQty" data-id="${product.id}" data-delta="-1" aria-label="減少數量" ${qty <= 1 ? 'disabled' : ''}>−</button>
+        <span aria-label="數量">${qty}</span>
+        <button type="button" class="remove-button" data-action="changeQty" data-id="${product.id}" data-delta="1" aria-label="增加數量" ${qty >= Math.max(1, Number(product.stock) || 1) ? 'disabled' : ''}>＋</button>
+      </span>`
+    : (qty > 1 ? `<span>× ${qty}</span>` : '');
   return `<div class="item-row glass">
       <a class="item-row-link" href="${urls.product(product.id)}">
         ${productImage(product)}
@@ -239,6 +247,7 @@ function itemRow({ product, removable = false }) {
           <b>$${product.price}</b>
         </div>
       </a>
+      ${quantityControls}
       ${removeButton}
     </div>`;
 }
@@ -255,10 +264,10 @@ function summary(total) {
     </div>`;
 }
 
-/* 計算商品總金額 */
+/* 計算商品總金額（單價 × 數量） */
 function totalPrice(products) {
   let total = 0;
-  for (const product of products) total += product.price;
+  for (const product of products) total += product.price * (product.qty || product.quantity || 1);
   return total;
 }
 

@@ -17,9 +17,10 @@
        POST /login            → POST /auth/login（account 當 email 送）
        POST /register         → POST /auth/register
        POST /logout           → POST /auth/logout
-       GET/PATCH /me          → GET/PATCH /me（api.jsp 已支援 PATCH）
+       GET/PATCH /me          → GET /me、POST /me/update（PATCH 會觸發 CORS preflight，
+                                  JSP 的 OPTIONS 被 Tomcat 預設處理，改用 POST 別名）
        PUT /favorites/{id}    → POST /favorites { productId }
-       DELETE /favorites/{id} → DELETE /favorites/{id}
+       DELETE /favorites/{id} → POST /favorites/{id}/delete（同上，避開 preflight）
        POST /orders/{id}/review { items } → 逐件 POST /products/{itemId}/reviews
        GET /reviews?productId → GET /products/{productId}/reviews 後再映射欄位
        POST /orders { items:[id], shipping:"home|store", address }
@@ -239,7 +240,7 @@ const api = (() => {
     /** 修改會員資料：只傳要修改的欄位（name/phone/password）；email 後端不支援修改，不送出 */
     updateUser(changes) {
       const { email, ...rest } = changes || {};
-      return request({ path: '/me', method: 'PATCH', body: rest });
+      return request({ path: '/me/update', method: 'POST', body: rest });
     },
 
     /** 登出 */
@@ -259,7 +260,7 @@ const api = (() => {
       if (on) {
         await request({ path: '/favorites', method: 'POST', body: { productId: id } });
       } else {
-        await request({ path: `/favorites/${id}`, method: 'DELETE' });
+        await request({ path: `/favorites/${id}/delete`, method: 'POST' });
       }
       return { id, on };
     },
@@ -277,14 +278,14 @@ const api = (() => {
       return getOrderById(id);
     },
 
-    /** 建立訂單：{ items（商品 id 陣列）, shipping, address }；有商品已被買走時回傳 SOLD_OUT 與 soldIds */
+    /** 建立訂單：{ items（商品 id 陣列，或 { id, quantity } 陣列）, shipping, address }；有商品已被買走時回傳 SOLD_OUT 與 soldIds */
     async createOrder(order) {
-      const ids = (order.items || []).map(item =>
-        item && typeof item === 'object' ? (item.id ?? item.productId) : item);
-      /* 同一商品出現多次時合併成 quantity */
+      /* 同一商品出現多次時合併成 quantity；物件項目帶的 quantity 一併加總 */
       const quantities = new Map();
-      for (const id of ids) {
-        quantities.set(String(id), (quantities.get(String(id)) || 0) + 1);
+      for (const item of order.items || []) {
+        const id = item && typeof item === 'object' ? (item.id ?? item.productId) : item;
+        const quantity = item && typeof item === 'object' ? Math.max(1, Number(item.quantity) || 1) : 1;
+        quantities.set(String(id), (quantities.get(String(id)) || 0) + quantity);
       }
 
       /* 先檢查庫存，算出已售出的商品 id（api.jsp 本身不回 soldIds） */

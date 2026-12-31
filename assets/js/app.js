@@ -15,7 +15,7 @@
 
 /* ---------- 1. 狀態：只存「這次瀏覽」需要的資料，正式資料都透過 api 讀寫 ---------- */
 const state = {
-  cart: new Map(),       /* 商品 id → 商品資料；二手衣每件只有一個，所以沒有數量 */
+  cart: new Map(),       /* 商品 id → 商品資料（含 qty 數量，不超過庫存 stock） */
   favorites: new Set(),  /* 已收藏的商品 id，用來顯示愛心按鈕狀態 */
   loggedIn: false,
   user: null,            /* 登入後由 api 取得的會員資料（不含密碼） */
@@ -165,7 +165,7 @@ function markCurrentPage() {
 
 /* 右上角購物車紅點 */
 function updateBadge() {
-  const count = state.cart.size;
+  const count = [...state.cart.values()].reduce((sum, product) => sum + (product.qty || 1), 0);
   byId('cartBadge').hidden = count === 0;
   byId('cartBadge').textContent = count;
 }
@@ -203,25 +203,35 @@ function signOut() {
   updateBadge();
 }
 
-/* 購物車存在瀏覽器 localStorage，只存商品 id，重新整理後仍保留 */
+/* 數量上限：庫存 stock（缺失時 1）；把數量夾在 1..上限 */
+function clampQty(product, qty) {
+  const limit = Math.max(1, Number(product?.stock) || 1);
+  return Math.min(limit, Math.max(1, Number(qty) || 1));
+}
+
+/* 購物車存在瀏覽器 localStorage，存 [{ id, qty }]，重新整理後仍保留 */
 const CART_KEY = 'rewear-cart';
 
 function saveCart() {
   try {
-    localStorage.setItem(CART_KEY, JSON.stringify([...state.cart.keys()]));
+    localStorage.setItem(CART_KEY, JSON.stringify([...state.cart.values()].map(product => ({ id: product.id, qty: product.qty || 1 }))));
   } catch {
     /* 無法儲存（例如瀏覽器停用儲存空間）時只保留在記憶體 */
   }
 }
 
-/* 依商品 id 向後端取得最新資料，已售出或已下架的移除並提示 */
-async function syncCart(ids) {
-  const latest = await Promise.all(ids.map(id => api.getProduct(id)));
+/* 依商品 id 向後端取得最新資料，已售出或已下架的移除並提示；數量夾在庫存內
+   entries 可為 id 陣列（舊格式）或 [{ id, qty }] */
+async function syncCart(entries) {
+  const items = entries.map(entry => entry && typeof entry === 'object' ? entry : { id: entry, qty: 1 });
+  const latest = await Promise.all(items.map(item => api.getProduct(item.id)));
   const available = [];
   const goneNames = [];
   for (const [index, product] of latest.entries()) {
-    if (product && !product.sold) available.push(product);
-    else goneNames.push(product?.name ?? state.cart.get(ids[index])?.name);
+    if (product && !product.sold && product.stock !== 0) {
+      product.qty = clampQty(product, items[index].qty);
+      available.push(product);
+    } else goneNames.push(product?.name ?? state.cart.get(items[index].id)?.name);
   }
   state.cart = new Map(available.map(product => [product.id, product]));
   saveCart();
@@ -229,20 +239,20 @@ async function syncCart(ids) {
   warnSoldOut(goneNames);
 }
 
-/* 讀回購物車：從 localStorage 取得商品 id 再同步 */
+/* 讀回購物車：從 localStorage 取得 [{ id, qty }]（相容舊格式 [id, ...]）再同步 */
 async function loadCart() {
-  let ids = [];
+  let entries = [];
   try {
-    ids = JSON.parse(localStorage.getItem(CART_KEY)) ?? [];
+    entries = JSON.parse(localStorage.getItem(CART_KEY)) ?? [];
   } catch {
     /* 資料損壞時當作空的 */
   }
-  await syncCart(ids);
+  await syncCart(Array.isArray(entries) ? entries : []);
 }
 
 /* 重新確認購物車（打開購物車頁時呼叫） */
 async function refreshCart() {
-  await syncCart([...state.cart.keys()]);
+  await syncCart([...state.cart.values()].map(product => ({ id: product.id, qty: product.qty || 1 })));
 }
 
 /* 從購物車移除指定商品（結帳時後端回傳已售出），並留下提示 */
@@ -272,10 +282,12 @@ const actions = {
       state.cart.delete(id);
     } else {
       const product = await api.getProduct(id);  /* 加入前再確認一次，避免已被別人買走 */
-      if (!product || product.sold) {
+      if (!product || product.sold || product.stock === 0) {
         state.warning = '這件商品已售出';
         return render();
       }
+      /* 商品頁的數量下拉（其他頁面沒有時預設 1），不超過庫存 */
+      product.qty = clampQty(product, byId('quantitySelect')?.value);
       state.cart.set(id, product);
       /* 加入成功：噴彩帶（confetti.js，沒載入時略過） */
       window.confetti?.burst({ element: button });
@@ -305,6 +317,15 @@ const actions = {
       favoriteButton.setAttribute('aria-pressed', on);
     }
     if (page === 'favorites') render();  /* 在我的收藏取消收藏時，卡片從列表移除 */
+  },
+
+  /* 購物車增減數量（下限 1、上限庫存），重畫更新總計 */
+  changeQty({ button }) {
+    const product = state.cart.get(Number(button.dataset.id));
+    if (!product) return;
+    product.qty = clampQty(product, (product.qty || 1) + Number(button.dataset.delta));
+    saveCart();
+    render();
   },
 
   /* 從購物車移除商品 */
@@ -452,7 +473,7 @@ const forms = {
     let order;
     try {
       order = await api.createOrder({
-        items: [...state.cart.keys()],
+        items: [...state.cart.values()].map(product => ({ id: product.id, quantity: product.qty || 1 })),
         shipping: byId('shippingMethod').value,
         address: byId('shippingAddress').value
       });

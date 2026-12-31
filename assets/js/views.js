@@ -100,6 +100,10 @@ const views = {
       api.getReviews({ productId: product.id })
     ]);
     const inCart = state.cart.has(product.id);
+    const stock = Math.max(1, Number(product.stock) || 1);
+    const currentQty = state.cart.get(product.id)?.qty || 1;
+    const quantityOptions = Array.from({ length: stock }, (_, index) =>
+      `<option value="${index + 1}"${index + 1 === currentQty ? ' selected' : ''}>${index + 1}</option>`).join('');
     const isFavorite = state.favorites.has(product.id);
     const condition = CONDITIONS[product.condition];
     const reviewList = reviews.length
@@ -115,7 +119,13 @@ const views = {
             <h1>${escapeHtml(product.name)}</h1>
             <span class="size-tag">${escapeHtml(product.size)}</span>
             <p class="price">$${product.price}</p>
+            <p>庫存數量：${product.sold ? 0 : stock}</p>
             <div class="product-actions">
+              <label>數量
+                <select id="quantitySelect" name="quantity" ${product.sold ? 'disabled' : ''}>
+                  ${quantityOptions}
+                </select>
+              </label>
               <button
                 type="button"
                 class="cart-button"
@@ -176,7 +186,7 @@ const views = {
         <div>${rows}</div>
         <form class="box glass" id="checkoutForm">
           <h1 class="title">購物車</h1>
-          ${basket(products.length)}
+          ${basket(products.reduce((sum, product) => sum + (product.qty || 1), 0))}
           ${summary(totalPrice(products))}
           <hr>
           <fieldset ${products.length ? '' : 'disabled'}>
