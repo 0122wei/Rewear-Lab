@@ -286,8 +286,8 @@ const actions = {
         state.warning = '這件商品已售出';
         return render();
       }
-      /* 商品頁的數量下拉（其他頁面沒有時預設 1），不超過庫存 */
-      product.qty = clampQty(product, byId('quantitySelect')?.value);
+      /* 商品頁步進器的數量（其他頁面沒有時預設 1），不超過庫存 */
+      product.qty = clampQty(product, byId('quantityValue')?.textContent);
       state.cart.set(id, product);
       /* 加入成功：噴彩帶（confetti.js，沒載入時略過） */
       window.confetti?.burst({ element: button });
@@ -317,6 +317,17 @@ const actions = {
       favoriteButton.setAttribute('aria-pressed', on);
     }
     if (page === 'favorites') render();  /* 在我的收藏取消收藏時，卡片從列表移除 */
+  },
+
+  /* 商品頁步進器增減數量（下限 1、上限庫存），只改顯示，加入購物車時才讀取 */
+  detailQty({ button }) {
+    const value = byId('quantityValue');
+    if (!value) return;
+    const stock = Math.max(1, Number(value.dataset.stock) || 1);
+    const qty = Math.min(stock, Math.max(1, (Number(value.textContent) || 1) + Number(button.dataset.delta)));
+    value.textContent = qty;
+    byId('quantityMinus').disabled = qty <= 1;
+    byId('quantityPlus').disabled = qty >= stock;
   },
 
   /* 購物車增減數量（下限 1、上限庫存），重畫更新總計 */

@@ -101,9 +101,7 @@ const views = {
     ]);
     const inCart = state.cart.has(product.id);
     const stock = Math.max(1, Number(product.stock) || 1);
-    const currentQty = state.cart.get(product.id)?.qty || 1;
-    const quantityOptions = Array.from({ length: stock }, (_, index) =>
-      `<option value="${index + 1}"${index + 1 === currentQty ? ' selected' : ''}>${index + 1}</option>`).join('');
+    const currentQty = Math.min(stock, state.cart.get(product.id)?.qty || 1);
     const isFavorite = state.favorites.has(product.id);
     const condition = CONDITIONS[product.condition];
     const reviewList = reviews.length
@@ -121,11 +119,11 @@ const views = {
             <p class="price">$${product.price}</p>
             <p>庫存數量：${product.sold ? 0 : stock}</p>
             <div class="product-actions">
-              <label>數量
-                <select id="quantitySelect" name="quantity" ${product.sold ? 'disabled' : ''}>
-                  ${quantityOptions}
-                </select>
-              </label>
+              <span>數量
+                <button type="button" class="remove-button" id="quantityMinus" data-action="detailQty" data-delta="-1" aria-label="減少數量" ${product.sold || currentQty <= 1 ? 'disabled' : ''}>−</button>
+                <span id="quantityValue" data-stock="${stock}" aria-label="數量">${currentQty}</span>
+                <button type="button" class="remove-button" id="quantityPlus" data-action="detailQty" data-delta="1" aria-label="增加數量" ${product.sold || currentQty >= stock ? 'disabled' : ''}>＋</button>
+              </span>
               <button
                 type="button"
                 class="cart-button"
