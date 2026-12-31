@@ -1,1 +1,1 @@
-window.REWEAR_API_BASE = 'https://just-mines-twins-convert.trycloudflare.com/rewear/api';
+window.REWEAR_API_BASE = 'https://deny-moonrise-monetize.ngrok-free.dev/rewear/api';
