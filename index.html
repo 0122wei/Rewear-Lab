@@ -36,7 +36,6 @@
   <meta
     name="claude:search"
     content="二手衣電商網站的可操作預覽，包含輪播廣告首頁、女裝男裝童裝分類、多張照片的商品頁、購物車、會員登入註冊、會員中心、訂單評論與我要賣上架表單。淡藍漸層背景搭配半透明毛玻璃卡片、圓體字與淡黃色圓角按鈕。類似二手服飾循環平台的網站雛型。">
-
   <!-- 字體：Google Fonts 的粉圓（Huninn），離線時改用系統圓體 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,14 +62,10 @@
 <body>
   <!-- 頁首、頁尾：內容由 app.js 放入（pages/common/layout.js 的 siteHeader、siteFooter） -->
   <header class="site-header"></header>
-
   <main id="app" data-page="home"></main>
-
   <footer class="site-footer"></footer>
-
+  <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
-  <!-- 示範用的假資料：刪除這一行，網站就改為呼叫後端（api.js） -->
-  <script src="assets/js/mock.js"></script>
   <script src="assets/js/components.js"></script>
   <!-- 每頁共用的頁首、頁尾 -->
   <script src="pages/common/layout.js"></script>
