@@ -1,1 +1,1 @@
-window.REWEAR_API_BASE = 'https://miniature-joining-comparable-skilled.trycloudflare.com/rewear/api';
+window.REWEAR_API_BASE = 'https://just-mines-twins-convert.trycloudflare.com/rewear/api';
