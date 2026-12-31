@@ -92,7 +92,7 @@ const api = (() => {
         {
           method,
           credentials: 'include',
-          headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+          headers: body && !isForm ? { 'Content-Type': 'text/plain;charset=UTF-8' } : {},
           body: body && !isForm ? JSON.stringify(body) : body
         }
       );
