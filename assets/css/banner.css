@@ -1,0 +1,112 @@
+/* ==========================================================
+   banner.css｜首頁輪播廣告
+   每張廣告介紹一件商品：左邊標題、右邊商品照片（白色相框），點擊進入商品頁；
+   左右箭頭、下方圓點切換，也可以橫向滑動。HTML 由 components.js 的 carousel() 產生，
+   自動播放與切換由 initCarousel() 處理
+   只有首頁使用，所以只在 index.html 載入，放在 pages.css 之後
+   （hover 上浮效果和商品卡片共用，寫在 components.css）
+   寫法約定：一條規則放得進 100 字元時寫成一行；放不下時每個宣告各佔一行
+   ========================================================== */
+
+/* 輪播容器：原生橫向捲動＋自動對齊 */
+.carousel { position: relative; }
+
+.slides {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.slides::-webkit-scrollbar { display: none; }
+
+.slide {
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  min-height: 300px;
+  color: #fff;
+  text-decoration: none;
+  /* --slide-color 由每張廣告的資料指定；漸層鋪滿整張廣告，隨視窗寬度自動伸縮 */
+  background: linear-gradient(100deg, color-mix(in srgb, var(--slide-color) 70%, #fff), var(--slide-color));
+}
+
+.slide h2 {
+  padding: 2rem clamp(1.5rem, 6vw, 4.5rem);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  line-height: 1.5;
+  letter-spacing: .15em;
+}
+
+
+/* 廣告圖片：商品照片放進白色相框（像拍立得照片），稍微傾斜、加陰影浮在背景上
+   照片比例不一，固定相框大小並裁切置中（object-fit: cover） */
+.slide-image {
+  justify-self: center;
+  width: 220px;
+  height: 260px;
+  padding: 8px 8px 28px;  /* 下緣留白較多，像拍立得 */
+  border-radius: 10px;
+  background: #fff;
+  object-fit: cover;
+  box-shadow: 0 12px 24px rgb(0 0 0 / .22);
+  rotate: -3deg;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+.slide:nth-child(even) .slide-image { rotate: 3deg; }  /* 相鄰的廣告往不同方向傾斜 */
+
+/* 左右箭頭 */
+.arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--glass-color);
+  backdrop-filter: blur(6px);
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: transform .15s;
+}
+
+.arrow:active { transform: scale(.9); }
+.arrow-previous { left: .75rem; }
+.arrow-next { right: .75rem; }
+
+/* 下方圓點：目前這張會拉長 */
+.dots {
+  position: absolute;
+  bottom: .9rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: .5rem;
+}
+
+.dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: rgb(255 255 255 / .4);
+  transition: width .2s, background .2s;
+}
+
+.dots button[aria-current] { width: 26px; border-radius: 5px; background: #fff; }
+
+/* 手機與小平板（720px 以下）：文字和相框改成上下排列 */
+@media (max-width: 720px) {
+  /* 輪播廣告：文字在上、相框在下 */
+  .slide { grid-template-columns: 1fr; min-height: 340px; }
+  .slide h2 { padding-bottom: 0; }
+  .slide-image { width: 150px; height: 180px; margin: 1rem 0 2.5rem; padding: 6px 6px 20px; }
+}
