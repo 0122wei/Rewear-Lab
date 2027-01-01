@@ -19,7 +19,7 @@
   資料一律透過 assets/js/api.js 取得；示範資料在 assets/js/mock.js，
   後端完成後刪除每個 HTML 檔載入 mock.js 的那一行即可。
   樣式依序載入：base（基本設定）、components（共用元件）、layout（頁首頁尾）、
-  pages（各頁面）、animations（插圖與動畫）。
+  pages（各頁面）、animations（插圖與動畫）；首頁另外載入 banner（輪播廣告）。
   季節裝飾各自獨立，不需要時刪除每個 HTML 檔對應的載入行即可：
   snow.css + snow.js（飄雪）、christmas.css + christmas.js（聖誕裝飾）、
   confetti.css + confetti.js（彩帶特效）。
@@ -36,6 +36,7 @@
   <meta
     name="claude:search"
     content="二手衣電商網站的可操作預覽，包含輪播廣告首頁、女裝男裝童裝分類、多張照片的商品頁、購物車、會員登入註冊、會員中心、訂單評論與我要賣上架表單。淡藍漸層背景搭配半透明毛玻璃卡片、圓體字與淡黃色圓角按鈕。類似二手服飾循環平台的網站雛型。">
+
   <!-- 字體：Google Fonts 的粉圓（Huninn），離線時改用系統圓體 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,6 +52,8 @@
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/pages.css">
+  <!-- 首頁輪播廣告（只有首頁使用） -->
+  <link rel="stylesheet" href="assets/css/banner.css">
   <link rel="stylesheet" href="assets/css/animations.css">
   <!-- 彩帶特效（與 confetti.js 成對）：加進購物車、收藏、結帳完成、點擊雪人時噴出小插圖 -->
   <link rel="stylesheet" href="assets/css/confetti.css">
@@ -62,10 +65,14 @@
 <body>
   <!-- 頁首、頁尾：內容由 app.js 放入（pages/common/layout.js 的 siteHeader、siteFooter） -->
   <header class="site-header"></header>
+
   <main id="app" data-page="home"></main>
+
   <footer class="site-footer"></footer>
-  <script src="assets/js/config.js"></script>
+
   <script src="assets/js/api.js"></script>
+  <!-- 示範用的假資料：刪除這一行，網站就改為呼叫後端（api.js） -->
+  <script src="assets/js/mock.js"></script>
   <script src="assets/js/components.js"></script>
   <!-- 每頁共用的頁首、頁尾 -->
   <script src="pages/common/layout.js"></script>
