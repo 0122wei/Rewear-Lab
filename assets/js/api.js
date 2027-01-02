@@ -492,3 +492,25 @@ const api = (() => {
   `;
   document.head.appendChild(style);
 })();
+
+/* 上傳圖走 tunnel：<img> 無法帶 ngrok-skip-browser-warning，會被提示頁擋下。
+   改用 fetch 帶標頭抓圖再換成 blob URL 顯示。 */
+(() => {
+  const cache = new Map();
+  async function fix(img) {
+    const src = img.getAttribute('src') || '';
+    if (!src.includes('/images/upload/') || img.dataset.ngrokFixed) return;
+    img.dataset.ngrokFixed = '1';
+    try {
+      if (!cache.has(src)) {
+        cache.set(src, fetch(src, { headers: { 'ngrok-skip-browser-warning': 'true' } })
+          .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+          .then(b => URL.createObjectURL(b)));
+      }
+      img.src = await cache.get(src);
+    } catch { delete img.dataset.ngrokFixed; }
+  }
+  const scan = () => document.querySelectorAll('img').forEach(fix);
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  scan();
+})();
