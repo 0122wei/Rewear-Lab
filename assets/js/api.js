@@ -477,6 +477,15 @@ const api = (() => {
       background: #fff !important;
     }
     .thumbnail { background: #fff !important; }
+    .product-detail .product-image {
+      aspect-ratio: auto !important;
+      height: auto !important;
+    }
+    .product-detail .product-image img {
+      width: 100% !important;
+      height: auto !important;
+      display: block !important;
+    }
   `;
   document.head.appendChild(style);
 })();
