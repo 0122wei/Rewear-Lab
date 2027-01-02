@@ -6,8 +6,6 @@
 
    本檔負責把前端契約翻譯成本機整合包 api.jsp 的契約：
    - 網址前綴：window.REWEAR_API_BASE（config.js 設定，指向 tunnel 的 /rewear/api）
-   - 資料來源：後端優先。開啟網站時先試連後端（最多 3 秒），連不上或沒設定網址時
-     改用 mock.js 示範資料；結果記在 sessionStorage，同一次瀏覽固定同一個來源
    - 登入方式：Cookie session（fetch 帶 credentials: 'include'）
    - ngrok 免費版：fetch 一律帶 ngrok-skip-browser-warning 標頭避開提示頁攔截；
      自訂標頭會觸發 CORS preflight，本機 Tomcat 需另放 WEB-INF/web.xml 啟用
@@ -76,55 +74,6 @@ const api = (() => {
     return { code: '', field: '' };
   }
 
-  /* ---------- 資料來源：後端優先，連不上時改用 mock.js 示範資料 ---------- */
-
-  const SOURCE_KEY = 'rewear-data-source';  /* sessionStorage：'backend' 或 'mock' */
-  const PROBE_TIMEOUT = 3000;               /* 試連後端的等待上限（毫秒） */
-  let sourcePromise;
-  let currentSource = '';                   /* 決定後記下，供畫面同步查詢 */
-
-  /* 試連後端：讀取輪播廣告（不需登入），在時限內成功回應就算連得上 */
-  async function backendReachable() {
-    try {
-      const response = await fetch(API_BASE + '/banners', {
-        headers: { 'ngrok-skip-browser-warning': 'true' },
-        signal: AbortSignal.timeout(PROBE_TIMEOUT)
-      });
-      return response.ok;
-    } catch {
-      return false;
-    }
-  }
-
-  async function decideSource() {
-    if (!window.mockServer) return 'backend';         /* 沒載入 mock.js：只能用後端 */
-    if (!window.REWEAR_API_BASE) return 'mock';       /* 沒設定後端網址：GitHub 靜態展示 */
-    const saved = sessionStorage.getItem(SOURCE_KEY);
-    if (saved === 'backend' || saved === 'mock') return saved;
-    const source = await backendReachable() ? 'backend' : 'mock';
-    sessionStorage.setItem(SOURCE_KEY, source);
-    return source;
-  }
-
-  /* 後端連不上而改用示範資料時，畫面下方中央顯示提示，避免誤以為已連到後端 */
-  function showDemoNotice() {
-    const notice = document.createElement('p');
-    notice.className = 'data-source-notice';
-    notice.setAttribute('role', 'status');
-    notice.textContent = '後端未連線，目前為示範資料';
-    document.body.append(notice);
-  }
-
-  /* 第一次呼叫時決定資料來源，之後沿用同一個結果 */
-  function dataSource() {
-    sourcePromise ??= decideSource().then(source => {
-      currentSource = source;
-      if (source === 'mock' && window.REWEAR_API_BASE) showDemoNotice();
-      return source;
-    });
-    return sourcePromise;
-  }
-
   /* 呼叫 api.jsp 的共用函式
      body 為一般物件時以 JSON 送出；為 FormData 時（上傳照片）由瀏覽器自動設定格式，
      不手動設 Content-Type。成功 unwrap { ok, data } 只回 data；
@@ -140,12 +89,9 @@ const api = (() => {
     const url = API_BASE + path + (String(params) ? `?${params}` : '');
     const isForm = body instanceof FormData;
 
-    /* 示範資料模式改由 mock.js 假伺服器回應（用法和 fetch 相同） */
-    const send = await dataSource() === 'mock' ? window.mockServer.fetch : fetch;
-
     let response;
     try {
-      response = await send(
+      response = await fetch(
         url,
         {
           method,
@@ -280,11 +226,6 @@ const api = (() => {
   }
 
   return {
-    /** 目前是否使用 mock.js 示範資料（登入頁據此顯示示範帳號） */
-    usingDemoData() {
-      return currentSource === 'mock';
-    },
-
     /* ---------- 商品 ---------- */
 
     /** 取得商品列表。query：{ category, limit, exclude }（exclude 在前端過濾） */
@@ -317,8 +258,16 @@ const api = (() => {
 
     /** 取得首頁輪播廣告：[{ title（\n 換行）, link, backgroundColor, image, imageAlt }] */
     async getBanners() {
-      const banners = await request({ path: '/banners' });
-      return (banners || []).map(normalizeBanner);
+      const banners = (await request({ path: '/banners' }) || []).map(normalizeBanner);
+      try {
+        const products = await this.getProducts({ limit: 100 });
+        const pick = list => list[Math.floor(Math.random() * list.length)];
+        const kids = products.filter(p => p.category === 'kids' && p.images?.[0]);
+        const fresh = products.filter(p => p.images?.[0]);
+        if (banners[0] && kids.length) { const p = pick(kids); banners[0] = { ...banners[0], image: p.images[0], imageAlt: p.name, link: `pages/shop/product.html?id=${p.id}` }; }
+        if (banners[2] && fresh.length) { const p = pick(fresh); banners[2] = { ...banners[2], image: p.images[0], imageAlt: p.name, link: `pages/shop/product.html?id=${p.id}` }; }
+      } catch {}
+      return banners;
     },
 
     /* ---------- 會員 ---------- */
@@ -550,4 +499,26 @@ const api = (() => {
     }
   `;
   document.head.appendChild(style);
+})();
+
+/* 上傳圖走 tunnel：<img> 無法帶 ngrok-skip-browser-warning，會被提示頁擋下。
+   改用 fetch 帶標頭抓圖再換成 blob URL 顯示。 */
+(() => {
+  const cache = new Map();
+  async function fix(img) {
+    const src = img.getAttribute('src') || '';
+    if (!src.includes('/images/upload/') || img.dataset.ngrokFixed) return;
+    img.dataset.ngrokFixed = '1';
+    try {
+      if (!cache.has(src)) {
+        cache.set(src, fetch(src, { headers: { 'ngrok-skip-browser-warning': 'true' } })
+          .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+          .then(b => URL.createObjectURL(b)));
+      }
+      img.src = await cache.get(src);
+    } catch { delete img.dataset.ngrokFixed; }
+  }
+  const scan = () => document.querySelectorAll('img').forEach(fix);
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  scan();
 })();
