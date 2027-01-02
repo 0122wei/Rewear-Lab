@@ -221,7 +221,7 @@ const views = {
       fields: [
         {
           id: 'loginAccount',
-          label: '電子信箱/電話',
+          label: '電子信箱',
           attributes: { required: true, autocomplete: 'username', 'data-field': 'account' }
         },
         {
