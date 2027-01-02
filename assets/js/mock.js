@@ -1,17 +1,20 @@
 /* ==========================================================
-   mock.js｜假伺服器（示範用，後端完成後刪除）
+   mock.js｜假伺服器（GitHub 靜態版與沒有後端時使用）
    所有假資料都集中在這個檔案：商品（照片在 images/mock/）、輪播廣告、會員、
    收藏、訂單、評論。
 
-   運作方式：api.js 的 request() 呼叫後端前，會先看有沒有載入這個檔案；
+   什麼時候啟用：config.js 的 window.REWEAR_API_BASE 是空的時候（GitHub 靜態版）。
+   填入後端網址時，這個檔案不做任何事，網站直接連後端；兩個版本只差 config.js 一行。
+
+   運作方式：api.js 的 request() 呼叫後端前，會先看假伺服器有沒有啟用；
    有的話改由這裡的 mockServer.fetch() 回應。它依「方法＋網址」找到下方路由表
    對應的處理函式，回傳和真正後端一樣的 HTTP 回應（狀態碼＋JSON），
    所以 api.js 的錯誤處理、404／401 轉換都會被實際執行到。
-   下方路由表就是 API 規格，後端組可以直接對照。
+   路由的網址與傳送格式和後端 api.jsp 相同（例如 POST /auth/login、POST /me/update），
+   api.js 的轉接層不論連到假伺服器或真正的後端，送出的請求都一樣。
 
-   改用後端：刪除每個 HTML 檔裡的 <script src="assets/js/mock.js"></script> 即可，
-   api.js、app.js 都不用修改。只想讓部分網址走後端時，把那幾條路由刪除，
-   並把 PASS_THROUGH 設為 true（找不到路由時改為呼叫真正的後端）。
+   只想讓部分網址走後端時，把那幾條路由刪除，並把 PASS_THROUGH 設為 true
+   （找不到路由時改為呼叫真正的後端）。
 
    模擬資料庫存在 sessionStorage：重新整理後仍保留（模擬伺服器與登入 Cookie），
    關閉分頁後重置，課堂展示時每次都從乾淨的資料開始。
@@ -153,28 +156,29 @@
     }
   ];
 
-  /* 首頁輪播廣告：標題（\n 換行）、連結、背景色、圖片（去背 PNG／WebP）與替代文字 */
+  /* 首頁輪播廣告：每張廣告介紹一件商品，點擊進入該商品頁
+     標題（\n 換行）、連結（商品頁）、背景色、圖片（商品封面照片，前端會加上相框）與替代文字 */
   const banners = [
     {
       title: '童裝特區\n長大也不浪費',
-      link: 'pages/shop/category.html?type=kids',
+      link: 'pages/shop/product.html?id=3',
       backgroundColor: '#c98a7c',
-      image: 'assets/images/banner/banner-kids.webp',
-      imageAlt: '白色童裝短袖上衣與嬰兒襪、髮帶'
+      image: 'assets/images/mock/kids-blue-tulle-dress.jpg',
+      imageAlt: '粉藍珠飾紗裙洋裝'
     },
     {
-      title: '舊衣新生\n一起來寄售',
-      link: 'pages/sell/sell.html',
+      title: '精選好物\n舊衣也有新故事',
+      link: 'pages/shop/product.html?id=2',
       backgroundColor: '#6f8f7a',
-      image: 'assets/images/banner/banner-sell.webp',
-      imageAlt: '摺好的條紋上衣、牛仔褲與流蘇耳環'
+      image: 'assets/images/mock/men-denim-jacket.jpg',
+      imageAlt: '原色丹寧燈芯絨領外套'
     },
     {
       title: '每週新品\n發現新寶物',
-      link: 'index.html#new',
+      link: 'pages/shop/product.html?id=1',
       backgroundColor: '#9c8f80',
-      image: 'assets/images/banner/banner-new.webp',
-      imageAlt: '穿著碎花襯衫的橘貓'
+      image: 'assets/images/mock/women-rust-bomber.jpg',
+      imageAlt: '磚紅飛行夾克'
     }
   ];
 
@@ -346,11 +350,11 @@
       handle: () => publicUser(requireUser())
     },
     {
-      /* 登入：{ account（信箱或電話）, password }；帳密錯誤時 401 AUTH_FAILED */
+      /* 登入：{ email, password }（api.js 把帳號放在 email）；示範資料也接受電話；帳密錯誤時 401 */
       method: 'POST',
-      path: '/login',
+      path: '/auth/login',
       handle({ body }) {
-        const account = String(body.account).trim().toLowerCase();
+        const account = String(body.email ?? body.account).trim().toLowerCase();
         const digitsOnly = text => text.replace(/-/g, '');
         const user = db.users.find(item => {
           const matchAccount = item.email === account || digitsOnly(item.phone) === digitsOnly(account);
@@ -371,7 +375,7 @@
     {
       /* 註冊：{ name, email, phone, password }，成功後直接登入；已被使用時 409 */
       method: 'POST',
-      path: '/register',
+      path: '/auth/register',
       handle({ body }) {
         checkTaken({ email: body.email, phone: body.phone });
         db.users.push({ ...body });
@@ -380,9 +384,9 @@
       }
     },
     {
-      /* 修改會員資料：只傳要修改的欄位；password 有值時才修改密碼 */
-      method: 'PATCH',
-      path: '/me',
+      /* 修改會員資料：只傳要修改的欄位；password 有值時才修改密碼（api.jsp 用 POST /me/update） */
+      method: 'POST',
+      path: '/me/update',
       handle({ body }) {
         const user = requireUser();
         checkTaken({ email: body.email, phone: body.phone, except: user });
@@ -402,7 +406,7 @@
     {
       /* 登出 */
       method: 'POST',
-      path: '/logout',
+      path: '/auth/logout',
       handle() {
         db.session = null;
       }
@@ -418,20 +422,20 @@
       }
     },
     {
-      /* 收藏 */
-      method: 'PUT',
-      path: '/favorites/:id',
-      handle({ params }) {
+      /* 收藏：{ productId } */
+      method: 'POST',
+      path: '/favorites',
+      handle({ body }) {
         requireUser();
         const list = new Set(db.favorites[db.session] ?? []);
-        list.add(Number(params.id));
+        list.add(Number(body.productId));
         db.favorites[db.session] = [...list];
       }
     },
     {
-      /* 取消收藏 */
-      method: 'DELETE',
-      path: '/favorites/:id',
+      /* 取消收藏（api.jsp 用 POST /favorites/:id/delete） */
+      method: 'POST',
+      path: '/favorites/:id/delete',
       handle({ params }) {
         requireUser();
         db.favorites[db.session] = (db.favorites[db.session] ?? []).filter(id => id !== Number(params.id));
@@ -465,22 +469,24 @@
       }
     },
     {
-      /* 建立訂單：{ items（商品 id 陣列）, shipping, address }；有商品已被買走時 409 SOLD_OUT + soldIds */
+      /* 建立訂單：{ items: [{ productId, quantity }], shipping: { method, address }, address }
+         有商品已被買走時 409 SOLD_OUT + soldIds */
       method: 'POST',
       path: '/orders',
       handle({ body }) {
         requireUser();
-        const soldIds = body.items.filter(id => db.soldIds.includes(id));
+        const ids = body.items.map(item => Number(item.productId ?? item));
+        const soldIds = ids.filter(id => db.soldIds.includes(id));
         if (soldIds.length) {
           fail({ status: 409, message: '部分商品已售出', code: 'SOLD_OUT', extra: { soldIds } });
         }
-        db.soldIds.push(...body.items);  /* 二手衣每件只有一個，結帳後標記為已售出 */
+        db.soldIds.push(...ids);  /* 示範商品每件只有一個，結帳後標記為已售出 */
         const order = {
           id: createOrderNumber(),
           owner: db.session,
-          items: findProducts(body.items),
-          shipping: body.shipping,
-          address: body.address,
+          items: findProducts(ids),
+          shipping: body.shipping?.method ?? body.shipping,
+          address: body.shipping?.address ?? body.address,
           payment: '貨到付款',
           reviewed: false
         };
@@ -491,47 +497,45 @@
 
     /* ---------- 評論 ---------- */
     {
-      /* 送出訂單評論：{ items: [{ id, stars, tags, comment }] }；已評論過時 409 */
+      /* 送出一件商品的評論：{ rating（1～5）, comment, tags, orderId }
+         api.js 會把一張訂單的每件商品各送一次；同一張訂單的同一件商品已評論過時 409 */
       method: 'POST',
-      path: '/orders/:id/review',
+      path: '/products/:id/reviews',
       handle({ params, body }) {
         const user = requireUser();
-        const order = findMyOrder(params.id) ?? fail({
+        const productId = Number(params.id);
+        const order = findMyOrder(body.orderId) ?? fail({
           status: 404,
           message: '找不到這張訂單',
           code: 'NOT_FOUND'
         });
-        if (order.reviewed) {
-          fail({ status: 409, message: '這張訂單已經評論過了', code: 'ALREADY_REVIEWED' });
+        const reviewed = db.reviews.some(review => {
+          return review.orderId === order.id && review.productId === productId;
+        });
+        if (reviewed) {
+          fail({ status: 409, message: '這件商品已評論過了', code: 'ALREADY_REVIEWED' });
         }
-        const date = new Date().toLocaleDateString('zh-TW');
-        const name = `${user.name.charAt(0)}○○`;  /* 評論者名稱只保留第一個字 */
-        for (const item of body.items) {
-          const product = order.items.find(orderItem => orderItem.id === item.id);
-          db.reviews.unshift({
-            orderId: order.id,
-            productId: item.id,
-            productName: product.name,
-            stars: item.stars,
-            tags: item.tags,
-            comment: item.comment,
-            name,
-            date
-          });
-        }
+        const product = order.items.find(item => item.id === productId);
+        db.reviews.unshift({
+          orderId: order.id,
+          productId,
+          productName: product?.name ?? '',
+          stars: body.rating ?? body.stars,
+          tags: body.tags ?? [],
+          comment: body.comment ?? '',
+          name: `${user.name.charAt(0)}○○`,  /* 評論者名稱只保留第一個字 */
+          date: new Date().toLocaleDateString('zh-TW')
+        });
         order.reviewed = true;
         return { ok: true };
       }
     },
     {
-      /* 評論列表：?productId=2&orderId=RW…&limit=3，新的在前 */
+      /* 一件商品的評論，新的在前 */
       method: 'GET',
-      path: '/reviews',
-      handle({ query }) {
-        const list = db.reviews
-          .filter(review => !query.productId || review.productId === Number(query.productId))
-          .filter(review => !query.orderId || review.orderId === query.orderId);
-        return limitList({ list, limit: query.limit });
+      path: '/products/:id/reviews',
+      handle({ params }) {
+        return db.reviews.filter(review => review.productId === Number(params.id));
       }
     },
 
@@ -552,6 +556,12 @@
         }
         return { ok: true, photos: photoFiles.length };
       }
+    },
+    {
+      /* 自己的上架申請列表（示範資料不保存申請，回傳空陣列） */
+      method: 'GET',
+      path: '/items/mine',
+      handle: () => []
     }
   ];
 
@@ -616,6 +626,9 @@
       });
     }
   }
+
+  /* config.js 有設定後端網址（window.REWEAR_API_BASE）時不啟用假伺服器，改連真正的後端 */
+  if (window.REWEAR_API_BASE) return;
 
   /* 提供給 api.js 與 views.js 使用 */
   window.mockServer = {

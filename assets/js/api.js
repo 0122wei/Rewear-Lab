@@ -1,5 +1,6 @@
 /* ==========================================================
    api.js｜資料層（GitHub Pages 前端 → 本機 Tomcat JSP 後端適配層）
+   config.js 沒設定後端網址時，請求改由 mock.js 假伺服器回應（GitHub 靜態版）
 
    畫面程式（app.js / views.js）只透過 api.xxx() 讀寫資料，
    每個函式都回傳 Promise；對外方法與回傳形狀維持前端原契約不變。
@@ -89,9 +90,11 @@ const api = (() => {
     const url = API_BASE + path + (String(params) ? `?${params}` : '');
     const isForm = body instanceof FormData;
 
+    /* config.js 沒設定後端網址時（GitHub 靜態版），改由 mock.js 假伺服器回應（用法和 fetch 相同） */
+    const send = window.mockServer?.fetch ?? fetch;
     let response;
     try {
-      response = await fetch(
+      response = await send(
         url,
         {
           method,
@@ -147,8 +150,9 @@ const api = (() => {
   }
 
   /* 種子圖片改走 GitHub Pages：ngrok 免費版提示頁也會擋 <img> 直接載入 tunnel 圖片，
-     repo 的 assets/images/ 已有 banner/ 與 mock/，把 tunnel 的
-     /rewear/images/(mock|banner)/... 改寫為相對路徑 assets/images/$1/...
+     repo 的 assets/images/mock/ 有全部商品照片（輪播廣告也改用商品照片），把 tunnel 的
+     /rewear/images/mock/... 改寫為相對路徑 assets/images/mock/...
+     （banner/ 資料夾已刪除，後端的 banners 資料請改用商品照片路徑）
      （配合各頁 base href）。images/upload/ 上傳圖不在 repo，維持 tunnel URL。 */
   function normalizeImageUrl(url) {
     if (typeof url !== 'string') return url;
