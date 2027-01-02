@@ -3,11 +3,10 @@
    所有假資料都集中在這個檔案：商品（照片在 images/mock/）、輪播廣告、會員、
    收藏、訂單、評論。
 
-   什麼時候啟用：config.js 的 window.REWEAR_API_BASE 是空的時候（GitHub 靜態版）。
-   填入後端網址時，這個檔案不做任何事，網站直接連後端；兩個版本只差 config.js 一行。
+   什麼時候啟用：config.js 沒設定後端網址，或 api.js 試連後端失敗時（由 api.js 決定）。
+   後端連得上時，這個檔案不做任何事，網站直接連後端。
 
-   運作方式：api.js 的 request() 呼叫後端前，會先看假伺服器有沒有啟用；
-   有的話改由這裡的 mockServer.fetch() 回應。它依「方法＋網址」找到下方路由表
+   運作方式：api.js 決定使用示範資料時，request() 改由這裡的 mockServer.fetch() 回應。它依「方法＋網址」找到下方路由表
    對應的處理函式，回傳和真正後端一樣的 HTTP 回應（狀態碼＋JSON），
    所以 api.js 的錯誤處理、404／401 轉換都會被實際執行到。
    路由的網址與傳送格式和後端 api.jsp 相同（例如 POST /auth/login、POST /me/update），
@@ -627,10 +626,7 @@
     }
   }
 
-  /* config.js 有設定後端網址（window.REWEAR_API_BASE）時不啟用假伺服器，改連真正的後端 */
-  if (window.REWEAR_API_BASE) return;
-
-  /* 提供給 api.js 與 views.js 使用 */
+  /* 提供給 api.js 使用：由 api.js 決定要不要用（後端連不上或沒設定網址時才使用） */
   window.mockServer = {
     fetch: mockFetch,
 

@@ -205,12 +205,12 @@ const views = {
       </div>`;
   },
 
-  /* 會員登入；有載入 mock.js 時，下方顯示示範帳號
+  /* 會員登入；使用 mock.js 示範資料時，下方顯示示範帳號
      網址有 next（登入後要回去的頁面）時，「立即註冊」連結也帶著它 */
   login() {
     const next = queryParameter('next');
     const registerUrl = next ? `${urls.register}?next=${encodeURIComponent(next)}` : urls.register;
-    const demoHint = window.mockServer
+    const demoHint = api.usingDemoData()
       ? `<p class="center small demo-hint">${escapeHtml(mockServer.demoHint)}</p>`
       : '';
     return authCard({
