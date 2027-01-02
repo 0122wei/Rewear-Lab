@@ -481,6 +481,9 @@ const api = (() => {
       aspect-ratio: auto !important;
       height: auto !important;
     }
+    .product-card .product-image img {
+      object-fit: cover !important;
+    }
     .product-detail .product-image img {
       width: 100% !important;
       height: auto !important;
