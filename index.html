@@ -17,7 +17,7 @@
   - 頁面網址集中在 assets/js/components.js 的 urls，需要參數的頁面用網址參數，
     例如 pages/shop/product.html?id=2
   資料一律透過 assets/js/api.js 取得。後端網址寫在 assets/js/config.js：
-  留空時使用 assets/js/mock.js 的示範資料（GitHub 靜態版），填入網址時連到後端（整合版）。
+  網站先試連後端，連不上或留空時改用 assets/js/mock.js 的示範資料（下方中央會顯示提示）。
   樣式依序載入：base（基本設定）、components（共用元件）、layout（頁首頁尾）、
   pages（各頁面）、animations（插圖與動畫）；首頁另外載入 banner（輪播廣告）。
   季節裝飾各自獨立，不需要時刪除每個 HTML 檔對應的載入行即可：
@@ -73,7 +73,7 @@
   <!-- 後端網址設定：留空時用假資料，填入網址時連後端 -->
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
-  <!-- 示範用的假資料：config.js 沒設定後端網址時啟用（GitHub 靜態版） -->
+  <!-- 示範用的假資料：後端連不上或 config.js 沒設定網址時啟用 -->
   <script src="assets/js/mock.js"></script>
   <script src="assets/js/components.js"></script>
   <!-- 每頁共用的頁首、頁尾 -->
